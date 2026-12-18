@@ -1,21 +1,22 @@
 <!DOCTYPE html>
-<!-- CB's Care Card Browser  v2026-12-17-f -->
+<!-- CB's Care Guide Browser  v2026-12-18-b -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Care Cards — CB's Tropical Aquarium</title>
-<meta name="description" content="Care cards for every fish, invert and plant at CB's Tropical Aquarium in Portland, OR: tank size, temperament, water parameters, food and care tips.">
+<title>Care Guides — CB's Tropical Aquarium</title>
+<meta name="description" content="Care guides for every fish, invert and plant at CB's Tropical Aquarium in Portland, OR: tank size, temperament, water parameters, food and care tips.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
   :root{
     --navy:#0b2540; --navy-2:#123a5e; --aqua:#1fb5c9; --aqua-soft:#e3f6f9;
-    --coral:#f37321; --ink:#1b2733; --muted:#5d6b78; --line:#dde5ec; --bg:#f6f9fb;
+    --coral:#f37321; --ink:#1b2733; --muted:#5d6b78; --line:#dde5ec; --bg:#f6f9fb; --tile:#dcf1f7; --tile-hover:#c9eaf3;
   }
   *{box-sizing:border-box}
   body{margin:0;font-family:"Nunito Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
-  header{background:linear-gradient(135deg,var(--navy),var(--navy-2));color:#fff;padding:22px 18px 18px}
+  header{background:linear-gradient(135deg,var(--navy),var(--navy-2));color:#fff;padding:22px 0 18px}
+  header .wrap{padding:0 18px}
   .wrap{max-width:960px;margin:0 auto}
   .back{display:inline-block;margin:0 0 10px;color:#b9d3e6;text-decoration:none;font-size:14px;font-weight:600}
   .back:hover{color:#fff;text-decoration:underline}
@@ -31,15 +32,22 @@
   .crumbs a:hover{text-decoration:underline}
   h2{font-size:21px;margin:0 0 12px;font-weight:800;color:var(--navy)}
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
-  .tile{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;text-decoration:none;color:var(--ink);font-weight:700;font-size:17px;transition:transform .12s,box-shadow .12s,border-color .12s;cursor:pointer;text-align:left;width:100%;font-family:inherit}
-  .tile:hover,.tile:focus-visible{transform:translateY(-1px);box-shadow:0 4px 14px rgba(11,37,64,.1);border-color:var(--aqua);outline:none}
+  .tile{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--tile);border:1px solid #bfe3ec;border-radius:12px;padding:16px;text-decoration:none;color:var(--ink);font-weight:700;font-size:17px;transition:transform .12s,box-shadow .12s,border-color .12s;cursor:pointer;text-align:left;width:100%;font-family:inherit}
+  .tile:hover,.tile:focus-visible{background:var(--tile-hover);transform:translateY(-1px);box-shadow:0 4px 14px rgba(11,37,64,.1);border-color:var(--aqua);outline:none}
   .tile.cat{flex-direction:column;align-items:flex-start;padding:18px;border-top:4px solid var(--aqua)}
   .tile.cat .emoji{font-size:26px;line-height:1}
-  .count{font-size:13px;font-weight:700;color:var(--navy-2);background:var(--aqua-soft);border-radius:999px;padding:3px 9px;white-space:nowrap}
+  .count{font-size:13px;font-weight:700;color:var(--navy);background:#fff;border-radius:999px;padding:3px 9px;white-space:nowrap}
   .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
   .card-btn{font-weight:600;font-size:16px;padding:13px 14px}
   .card-btn .arrow{color:var(--coral);font-weight:800}
   .tag{display:block;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:2px}
+  .lead{margin:0 0 18px;padding:18px 20px;background:#fff;border-left:5px solid var(--aqua);border-radius:12px;box-shadow:0 2px 10px rgba(11,37,64,.07)}
+  .lead p{margin:0 0 10px;font-size:22px;line-height:1.45;color:var(--navy);font-weight:600}
+  .lead p:last-child{margin:0}
+  .lead .stock{font-size:18px;font-weight:700;color:var(--coral)}
+  .intro{margin:0 0 18px;font-size:18px;line-height:1.5;color:var(--ink);max-width:760px}
+  main .search{margin:0 0 14px}
+  main .search input{border:1px solid #c9dbe6}
   .empty,.note{color:var(--muted);font-size:15px}
   .note{margin-top:22px;font-size:13px}
   /* viewer */
@@ -53,6 +61,8 @@
   .panel iframe{flex:1;width:100%;border:0;background:#fff}
   @media (max-width:520px){
     h1{font-size:22px}
+    .lead p{font-size:19px}
+    .lead .stock{font-size:16px}
     .viewer{padding:0}
     .panel{width:100%;height:100%;border-radius:0}
   }
@@ -62,28 +72,31 @@
 <header>
   <div class="wrap">
     <a class="back" href="https://www.cbstropicalaquarium.com/">← CB's Tropical Aquarium</a>
-    <h1>CB's Care Cards</h1>
-    <p class="sub">Here are care guides for every fish, invert, and plant we carry. Note: Not all are guaranteed to be in stock.</p>
-    <div class="search">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0b2540" stroke-width="2.5" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-      <input id="q" type="search" placeholder="Search all care cards (e.g. clown, tetra, anubias)" autocomplete="off" aria-label="Search care cards">
-    </div>
+    <h1>CB's Care Guides</h1>
   </div>
 </header>
 <main class="wrap">
+  <div class="lead" id="lead">
+    <p>CB's has developed care guides for every fish, invert, and plant we carry. These care guides are also available in the store by using the QR codes located on each tank.</p>
+    <p class="stock">Note: Not all are guaranteed to be in stock.</p>
+  </div>
+    <div class="search">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0b2540" stroke-width="2.5" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="Search all care guides (e.g. clown, tetra, anubias)" autocomplete="off" aria-label="Search care guides">
+    </div>
   <nav class="crumbs" id="crumbs" aria-label="Breadcrumb"></nav>
   <div id="view"></div>
   <p class="note" id="note"></p>
 </main>
 
-<div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-label="Care card">
+<div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-label="Care guide">
   <div class="panel">
     <div class="bar">
       <span class="title" id="vTitle"></span>
       <a id="vOpen" target="_blank" rel="noopener">Open ↗</a>
-      <button class="close" id="vClose" aria-label="Close care card">Close ✕</button>
+      <button class="close" id="vClose" aria-label="Close care guide">Close ✕</button>
     </div>
-    <iframe id="vFrame" title="Care card"></iframe>
+    <iframe id="vFrame" title="Care guide"></iframe>
   </div>
 </div>
 
@@ -297,13 +310,14 @@ function cardButtons(cards, showCat){
 
 function render(){
   const q = $("q").value.trim().toLowerCase();
-  if (q.length >= 2) return renderSearch(q);
   const [catSlug, groupSlug] = location.hash.replace(/^#\/?/,"").split("/");
   const cat = CATEGORIES.find(c=>c.slug===catSlug);
+  $("lead").hidden = (q.length >= 2) || !!cat;
+  if (q.length >= 2) return renderSearch(q);
   if (!cat){
     crumbs([{text:"All categories"}]);
-    $("view").innerHTML = `<h2>Choose a category</h2><div class="grid">` + CATEGORIES.map(c=>
-      `<a class="tile cat" href="#${c.slug}"><span class="emoji">${c.emoji}</span><span>${c.name}</span><span class="count">${DATA[c.slug].total} cards</span></a>`).join("") + `</div>`;
+    $("view").innerHTML = `<p class="intro">Each guide covers tank size, temperament, water parameters and our recommended food. Pick a category to find yours.</p><h2>Choose a category</h2><div class="grid">` + CATEGORIES.map(c=>
+      `<a class="tile cat" href="#${c.slug}"><span class="emoji">${c.emoji}</span><span>${c.name}</span><span class="count">${DATA[c.slug].total} guides</span></a>`).join("") + `</div>`;
     return;
   }
   const d = DATA[cat.slug];
@@ -333,7 +347,7 @@ function renderSearch(q){
   }
   crumbs([{text:"All categories",href:""},{text:`Search: “${$("q").value.trim()}”`}]);
   $("view").innerHTML = `<h2>${hits.length} matching card${hits.length===1?"":"s"}</h2>` +
-    (hits.length ? cardButtons(hits.slice(0,200), true) : `<p class="empty">No cards match. Try a shorter word, like “tang” or “sword”.</p>`);
+    (hits.length ? cardButtons(hits.slice(0,200), true) : `<p class="empty">No guides match. Try a shorter word, like “tang” or “sword”.</p>`);
 }
 
 /* ---------- Card viewer ---------- */
@@ -366,7 +380,7 @@ window.addEventListener("hashchange", ()=>{ $("q").value=""; render(); window.sc
   const {lists, live} = await fetchLists();
   build(lists);
   render();
-  if (!live) $("note").textContent = "Showing the saved card list — new cards may take a little while to appear.";
+  if (!live) $("note").textContent = "Showing the saved list — new guides may take a little while to appear.";
 })();
 </script>
 </body>
