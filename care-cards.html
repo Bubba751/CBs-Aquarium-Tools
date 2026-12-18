@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- CB's Care Card Browser  v2026-12-17-d -->
+<!-- CB's Care Card Browser  v2026-12-17-f -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -17,6 +17,8 @@
   body{margin:0;font-family:"Nunito Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
   header{background:linear-gradient(135deg,var(--navy),var(--navy-2));color:#fff;padding:22px 18px 18px}
   .wrap{max-width:960px;margin:0 auto}
+  .back{display:inline-block;margin:0 0 10px;color:#b9d3e6;text-decoration:none;font-size:14px;font-weight:600}
+  .back:hover{color:#fff;text-decoration:underline}
   h1{margin:0 0 4px;font-size:26px;font-weight:800;letter-spacing:.2px}
   .sub{margin:0 0 14px;color:#b9d3e6;font-size:15px}
   .search{position:relative}
@@ -59,8 +61,9 @@
 <body>
 <header>
   <div class="wrap">
+    <a class="back" href="https://www.cbstropicalaquarium.com/">← CB's Tropical Aquarium</a>
     <h1>CB's Care Cards</h1>
-    <p class="sub">Care guides for every fish, invert and plant we carry.</p>
+    <p class="sub">Here are care guides for every fish, invert, and plant we carry. Note: Not all are guaranteed to be in stock.</p>
     <div class="search">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0b2540" stroke-width="2.5" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
       <input id="q" type="search" placeholder="Search all care cards (e.g. clown, tetra, anubias)" autocomplete="off" aria-label="Search care cards">
