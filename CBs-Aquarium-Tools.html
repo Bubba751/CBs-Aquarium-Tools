@@ -59,6 +59,7 @@
   .fish-row .sku { color: #999; font-size: 0.75rem; margin-left: 0.5rem; font-family: monospace; }
   .selected-row { display: flex; align-items: center; justify-content: space-between; padding: 0.6rem 0.75rem; border-radius: 8px; margin-bottom: 0.25rem; background: #E1F5EE; font-size: 0.88rem; }
   .selected-row .name { flex: 1; color: #085041; font-weight: 600; }
+  .bc-toggle { font-size: 0.72rem; color: #555; white-space: nowrap; cursor: pointer; display: flex; align-items: center; gap: 0.2rem; }
   .qty-control { display: flex; align-items: center; gap: 0.35rem; margin: 0 0.5rem; }
   .qty-btn { width: 24px; height: 24px; border-radius: 6px; border: 0.5px solid #9fd8c2; background: white; color: #085041; font-weight: 700; font-size: 0.9rem; cursor: pointer; display: flex; align-items: center; justify-content: center; font-family: inherit; }
   .qty-btn:hover { background: #0099B0; color: white; }
@@ -141,7 +142,7 @@
 <div class="topbar">
   <h1>CB's Aquarium Tools</h1>
   <div class="sub">CB's Tropical Aquarium — labels &amp; care cards, one shared database</div>
-  <div class="sub" style="opacity:0.7; font-size:0.75rem;">v2026-12-08-b</div>
+  <div class="sub" style="opacity:0.7; font-size:0.75rem;">v2026-12-17-a</div>
 </div>
 
 <div class="app-switcher">
@@ -743,7 +744,7 @@ function lpRenderLeftList() {
 function lpAddToSelection(fish) {
   const exists = lpSelected.some(s => s.name === fish.name && s.sku === fish.sku);
   if (!exists) {
-    lpSelected.push({ name: fish.name, url: fish.url, sku: fish.sku, qty: 1 });
+    lpSelected.push({ name: fish.name, url: fish.url, sku: fish.sku, qty: 1, barcode: true });
     lpSelected.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
     lpRenderRightList();
   }
@@ -772,10 +773,12 @@ function lpRenderRightList() {
     row.className = 'selected-row';
     row.innerHTML =
       '<span class="name">' + escapeHtml(fish.name) + '</span>' +
+      '<label class="bc-toggle" title="Print the barcode on this label"><input type="checkbox" class="bc-check"' + (fish.barcode !== false ? ' checked' : '') + '> Barcode</label>' +
       '<div class="qty-control"><button class="qty-btn minus">&minus;</button><span class="qty-value">' + fish.qty + '</span><button class="qty-btn plus">+</button></div>' +
       '<button class="remove-btn">&times;</button>';
     row.querySelector('.minus').addEventListener('click', () => lpChangeQty(index, -1));
     row.querySelector('.plus').addEventListener('click', () => lpChangeQty(index, 1));
+    row.querySelector('.bc-check').addEventListener('change', (e) => { lpSelected[index].barcode = e.target.checked; });
     row.querySelector('.minus').disabled = fish.qty <= 1;
     row.querySelector('.remove-btn').addEventListener('click', () => lpRemoveFromSelection(index));
     container.appendChild(row);
@@ -792,11 +795,12 @@ document.getElementById('lpSelectAllBtn').addEventListener('click', () => {
 });
 document.getElementById('lpClearSelectionBtn').addEventListener('click', () => { lpSelected = []; lpRenderRightList(); });
 
-function lpBuildZPL(name, url, sku) {
+function lpBuildZPL(name, url, sku, withBarcode) {
+  if (withBarcode === undefined) withBarcode = true;
   const safeName = name.toUpperCase().replace(/\^/g, '').replace(/~/g, '');
   const safeUrl = url.replace(/\^/g, '').replace(/~/g, '');
   const safeSku = sku.replace(/\^/g, '').replace(/~/g, '');
-  return "^XA\n^FO285,10^BQN,2,3^FDMA," + safeUrl + "^FS\n^FO10,15^A0N,22,20^FB270,2,0,L^FD" + safeName + "^FS\n^FO10,68^A0N,18,16^FD" + safeSku + "^FS\n^FO10,150^BY2^BCN,70,N,N,N^FD" + safeSku + "^FS\n^XZ\n";
+  return "^XA\n^FO285,10^BQN,2,3^FDMA," + safeUrl + "^FS\n^FO10,15^A0N,22,20^FB270,2,0,L^FD" + safeName + "^FS\n^FO10,68^A0N,18,16^FD" + safeSku + "^FS\n" + (withBarcode ? "^FO10,150^BY2^BCN,70,N,N,N^FD" + safeSku + "^FS\n" : "") + "^XZ\n";
 }
 
 // Customer-facing takeaway label: name + QR code only, no SKU/barcode.
@@ -847,7 +851,7 @@ function lpGenerateZplFile(validOnly) {
   }
 
   const zplBlocks = [];
-  itemsToUse.forEach(f => { for (let i = 0; i < f.qty; i++) zplBlocks.push(lpBuildZPL(f.name, f.url, f.sku)); });
+  itemsToUse.forEach(f => { for (let i = 0; i < f.qty; i++) zplBlocks.push(lpBuildZPL(f.name, f.url, f.sku, f.barcode !== false)); });
   const content = zplBlocks.join('');
   const skippedNote = skipped.length > 0 ? ' Skipped ' + skipped.length + ' item(s) missing a QR link or SKU: ' + skipped.join(', ') + '.' : '';
 
@@ -1199,7 +1203,7 @@ document.getElementById('lpBuildTestSheetBtn').addEventListener('click', () => {
     skuEl.textContent = fish.sku;
 
     cell.appendChild(top);
-    cell.appendChild(barcodeWrap);
+    if (fish.barcode !== false) cell.appendChild(barcodeWrap);
     cell.appendChild(skuEl);
     grid.appendChild(cell);
   });
@@ -1210,6 +1214,7 @@ document.getElementById('lpBuildTestSheetBtn').addEventListener('click', () => {
       colorDark: '#000000', colorLight: '#ffffff',
       correctLevel: QRCode.CorrectLevel.M
     });
+    if (fish.barcode === false) return;
     try {
       JsBarcode('#testBarcode' + i, fish.sku, {
         format: 'CODE128', displayValue: false, width: 1.3, height: 34, margin: 0
