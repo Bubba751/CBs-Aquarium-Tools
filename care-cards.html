@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- CB's Care Guide Browser  v2026-12-18-b -->
+<!-- CB's Care Guide Browser  v2026-12-18-c -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -71,7 +71,7 @@
 <body>
 <header>
   <div class="wrap">
-    <a class="back" href="https://www.cbstropicalaquarium.com/">← CB's Tropical Aquarium</a>
+    <a class="back" id="back" href="https://www.cbstropicalaquarium.com/">← CB's Tropical Aquarium</a>
     <h1>CB's Care Guides</h1>
   </div>
 </header>
@@ -296,6 +296,21 @@ async function fetchLists(){
 
 /* ---------- Views ---------- */
 const $ = id => document.getElementById(id);
+
+/* Return link: go back to whichever CB's site sent the visitor here
+   (the live site or the Squarespace test copy). Defaults to the live site. */
+(function(){
+  let home = null;
+  try { home = sessionStorage.getItem("cbsHome"); } catch(e){}
+  try {
+    const r = document.referrer ? new URL(document.referrer) : null;
+    if (r && /(^|\.)(squarespace\.com|cbstropicalaquarium\.com)$/i.test(r.hostname)) {
+      home = r.origin + "/";
+      try { sessionStorage.setItem("cbsHome", home); } catch(e){}
+    }
+  } catch(e){}
+  if (home) document.getElementById("back").href = home;
+})();
 const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
 function crumbs(parts){
