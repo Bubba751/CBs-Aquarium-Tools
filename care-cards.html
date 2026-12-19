@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- CB's Care Guide Browser  v2026-12-18-c -->
+<!-- CB's Care Guide Browser  v2026-12-19-b -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -66,12 +66,26 @@
     .viewer{padding:0}
     .panel{width:100%;height:100%;border-radius:0}
   }
+
+  /* Dark theme to match the CB's website (Squarespace "black" sections) */
+  body{background:#0a0d1f;color:#fafafa}
+  header{background:#0a0d1f;border-bottom:1px solid rgba(255,255,255,.08)}
+  .back{color:#f37321}
+  .back:hover{color:#ff9a57}
+  h2{color:#fafafa}
+  .intro{color:#d9dee8}
+  .crumbs{color:#9aa6b8}
+  .crumbs a{color:#7fd3e0}
+  .lead{background:#131a33;box-shadow:none;border-left-color:var(--aqua)}
+  .lead p{color:#fafafa}
+  .empty,.note{color:#9aa6b8}
+  main .search input{border:1px solid #2a3350}
 </style>
 </head>
 <body>
 <header>
   <div class="wrap">
-    <a class="back" id="back" href="https://www.cbstropicalaquarium.com/">← CB's Tropical Aquarium</a>
+    <a class="back" id="back" href="https://www.cbstropicalaquarium.com/">← Back to Home</a>
     <h1>CB's Care Guides</h1>
   </div>
 </header>
@@ -395,7 +409,7 @@ window.addEventListener("hashchange", ()=>{ $("q").value=""; render(); window.sc
   const {lists, live} = await fetchLists();
   build(lists);
   render();
-  if (!live) $("note").textContent = "Showing the saved list — new guides may take a little while to appear.";
+  // If GitHub could not be reached, the built-in snapshot is used silently.
 })();
 </script>
 </body>
