@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- CB's Care Guide Browser  v2026-12-23-d
+<!-- CB's Care Guide Browser  v2026-12-24-a
      Add ?set=saltwater or ?set=freshwater to the address for just those guides
      (no search box, site menu and Previous Page at the top). -->
 
@@ -474,14 +474,20 @@ function openCard(repo, file){
   const url = cardUrl(repo, file);
   $("vTitle").textContent = file;
   $("vOpen").href = url;
-  $("vFrame").src = url;
+  /* A fresh frame each time, so viewing a guide adds no steps to the browser's history
+     (changing an existing frame's address would, and Previous Page would need extra clicks) */
+  const old = $("vFrame"), f = document.createElement("iframe");
+  f.id = "vFrame"; f.title = "Care guide"; f.src = url;
+  old.replaceWith(f);
   $("viewer").classList.add("open");
   document.body.style.overflow = "hidden";
   $("vClose").focus();
 }
 function closeCard(){
   $("viewer").classList.remove("open");
-  $("vFrame").src = "about:blank";
+  const old = $("vFrame"), f = document.createElement("iframe");
+  f.id = "vFrame"; f.title = "Care guide";
+  old.replaceWith(f);
   document.body.style.overflow = "";
 }
 document.addEventListener("click", e=>{
