@@ -1,5 +1,8 @@
 <!DOCTYPE html>
-<!-- CB's Care Guide Browser  v2026-12-20-a -->
+<!-- CB's Care Guide Browser  v2026-12-23-a
+     Add ?set=saltwater to the address for the Saltwater Fish and Invertebrates guides only
+     (no search box, site menu and Previous Page at the top). -->
+
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -86,13 +89,38 @@
   .lead p{color:#fafafa}
   .empty,.note{color:#9aa6b8}
   main .search input{border:1px solid #2a3350}
+
+  /* Site menu (used on the saltwater-only page) */
+  .sitenav{display:none;flex-wrap:wrap;justify-content:center;gap:6px 22px;margin:0 0 16px;padding:0 0 14px;border-bottom:1px solid rgba(255,255,255,.08)}
+  .sitenav a{color:#fafafa;text-decoration:none;font-size:16px;font-weight:600;padding:4px 0}
+  .sitenav a:hover{color:#7fd3e0;text-decoration:underline}
+  body.set .sitenav{display:flex}
+  body.set .search, body.set #lead{display:none}
+  body.set h1{font-size:30px;line-height:1.2}
+  .set-section{margin:0 0 26px}
+  @media (max-width:520px){
+    .sitenav{display:none;gap:8px}
+    body.set .sitenav{display:grid;grid-template-columns:1fr 1fr}
+    .sitenav a{display:block;text-align:center;border:1px solid rgba(255,255,255,.35);border-radius:10px;padding:9px 4px;font-size:15px}
+    body.set h1{font-size:24px}
+  }
 </style>
 </head>
 <body>
 <header>
   <div class="wrap">
+    <nav class="sitenav" id="sitenav" aria-label="CB's website menu">
+      <a data-page="our-expertise" href="https://www.cbstropicalaquarium.com/our-expertise">Our Expertise</a>
+      <a data-page="our-products" href="https://www.cbstropicalaquarium.com/our-products">Products</a>
+      <a href="care-cards.html">Care Guides</a>
+      <a data-page="services" href="https://www.cbstropicalaquarium.com/services">Services</a>
+      <a data-page="gallery" href="https://www.cbstropicalaquarium.com/gallery">Gallery</a>
+      <a data-page="brands" href="https://www.cbstropicalaquarium.com/brands">Brands</a>
+      <a data-page="why-cbs" href="https://www.cbstropicalaquarium.com/why-cbs">About Us</a>
+      <a data-page="contact" href="https://www.cbstropicalaquarium.com/contact">Contact Us</a>
+    </nav>
     <a class="back" id="back" href="https://www.cbstropicalaquarium.com/">← Back to Home</a>
-    <h1>CB's Care Guides</h1>
+    <h1 id="title">CB's Care Guides</h1>
   </div>
 </header>
 <main class="wrap">
@@ -131,6 +159,19 @@ const CATEGORIES = [
   {slug:"saltwater-inverts",  name:"Saltwater Inverts",  emoji:"🦀", repo:"Saltwater-Inverts-HTML-Files"},
   {slug:"plants",             name:"Plants",             emoji:"🌿", repo:"Plants"}
 ];
+/* Pages that show only some categories: care-cards.html?set=saltwater */
+const SETS = {
+  saltwater: {
+    title: "CB's Saltwater Fish and Invertebrates Care Guides",
+    cats:  ["saltwater-fish","saltwater-inverts"],
+    root:  "Saltwater Care Guides",
+    back:  "saltwater"          /* the CB's website page that Previous Page returns to */
+  }
+};
+const SET = SETS[new URLSearchParams(location.search).get("set")] || null;
+const SHOWN = SET ? CATEGORIES.filter(c => SET.cats.includes(c.slug)) : CATEGORIES;
+const ROOT = SET ? SET.root : "All categories";
+
 /* Files in the repos that are tools, not care cards */
 const SKIP = new Set(["index","CBs-Aquarium-Tools","browser-print-test"]);
 
@@ -330,6 +371,17 @@ const $ = id => document.getElementById(id);
     }
   } catch(e){}
   if (home) document.getElementById("back").href = home;
+  if (SET){
+    /* Saltwater page: site menu, its own heading, and Previous Page back to the website's Saltwater page */
+    const site = home || "https://www.cbstropicalaquarium.com/";
+    document.body.classList.add("set");
+    document.getElementById("title").textContent = SET.title;
+    document.title = SET.title;
+    const back = document.getElementById("back");
+    back.textContent = "← Previous Page";
+    back.href = site + SET.back;
+    document.querySelectorAll("#sitenav a[data-page]").forEach(a => a.href = site + a.dataset.page);
+  }
 })();
 const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
@@ -346,9 +398,18 @@ function cardButtons(cards, showCat){
 function render(){
   const q = $("q").value.trim().toLowerCase();
   const [catSlug, groupSlug] = location.hash.replace(/^#\/?/,"").split("/");
-  const cat = CATEGORIES.find(c=>c.slug===catSlug);
+  const cat = SHOWN.find(c=>c.slug===catSlug);
   $("lead").hidden = (q.length >= 2) || !!cat;
-  if (q.length >= 2) return renderSearch(q);
+  if (q.length >= 2 && !SET) return renderSearch(q);
+  if (!cat && SET){
+    /* Saltwater page: every group of every category in the set, no search */
+    crumbs([]);
+    $("view").innerHTML = SHOWN.map(c=>
+      `<section class="set-section"><h2>${c.emoji} ${c.name}</h2><div class="grid">` + DATA[c.slug].groups.map(g=>
+        `<a class="tile" href="#${c.slug}/${g.slug}"><span>${esc(g.name)}</span><span class="count">${g.cards.length}</span></a>`).join("") +
+      `</div></section>`).join("");
+    return;
+  }
   if (!cat){
     crumbs([{text:"All categories"}]);
     $("view").innerHTML = `<p class="intro">Each guide covers tank size, temperament, water parameters and our recommended food. Pick a category to find yours.</p><h2>Choose a category</h2><div class="grid">` + CATEGORIES.map(c=>
@@ -360,7 +421,7 @@ function render(){
   // A category with one group (e.g. Pond Fish) goes straight to its cards
   if (!group && d.groups.length === 1) return renderGroup(cat, d.groups[0], true);
   if (!group){
-    crumbs([{text:"All categories",href:""},{text:cat.name}]);
+    crumbs([{text:ROOT,href:""},{text:cat.name}]);
     $("view").innerHTML = `<h2>${cat.emoji} ${cat.name}</h2><div class="grid">` + d.groups.map(g=>
       `<a class="tile" href="#${cat.slug}/${g.slug}"><span>${esc(g.name)}</span><span class="count">${g.cards.length}</span></a>`).join("") + `</div>`;
     return;
@@ -368,7 +429,7 @@ function render(){
   renderGroup(cat, group, false);
 }
 function renderGroup(cat, group, only){
-  const parts = [{text:"All categories",href:""},{text:cat.name,href:cat.slug}];
+  const parts = [{text:ROOT,href:""},{text:cat.name,href:cat.slug}];
   if (!only) parts.push({text:group.name}); else parts[1] = {text:cat.name};
   crumbs(parts);
   $("view").innerHTML = `<h2>${only ? cat.emoji+" "+cat.name : esc(group.name)}</h2>` + cardButtons(group.cards, false);
