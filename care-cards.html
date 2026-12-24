@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- CB's Care Guide Browser  v2026-12-23-c
+<!-- CB's Care Guide Browser  v2026-12-23-d
      Add ?set=saltwater or ?set=freshwater to the address for just those guides
      (no search box, site menu and Previous Page at the top). -->
 
@@ -386,6 +386,23 @@ const $ = id => document.getElementById(id);
     const back = document.getElementById("back");
     back.textContent = "← Previous Page";
     back.href = site + SET.back;
+    /* If the visitor came here from the CB's website, Previous Page works like the browser's
+       Back button: it skips any groups opened on this page and returns to the exact page they
+       came from (including the Home-page version of the Saltwater/Freshwater page). */
+    let fromSite = false;
+    try { const r = document.referrer ? new URL(document.referrer) : null;
+          fromSite = !!r && /(^|\.)(squarespace\.com|cbstropicalaquarium\.com)$/i.test(r.hostname); } catch(e){}
+    if (fromSite) {
+      let depth = 0;
+      try { const s = history.state; if (s && typeof s.cbsDepth === "number") depth = s.cbsDepth; else history.replaceState({cbsDepth:0}, ""); } catch(e){}
+      window.addEventListener("hashchange", () => {
+        try { const s = history.state;
+              if (s && typeof s.cbsDepth === "number") depth = s.cbsDepth;   /* moved back/forward */
+              else { depth = depth + 1; history.replaceState({cbsDepth:depth}, ""); }  /* opened a new group */
+        } catch(e){}
+      });
+      back.addEventListener("click", e => { e.preventDefault(); history.go(-(depth + 1)); });
+    }
     document.querySelectorAll("#sitenav a[data-page]").forEach(a => a.href = site + a.dataset.page);
   }
 })();
