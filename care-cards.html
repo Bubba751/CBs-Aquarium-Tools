@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- CB's Care Guide Browser  v2026-12-24-a
+<!-- CB's Care Guide Browser  v2026-12-24-b
      Add ?set=saltwater or ?set=freshwater to the address for just those guides
      (no search box, site menu and Previous Page at the top). -->
 
@@ -386,22 +386,21 @@ const $ = id => document.getElementById(id);
     const back = document.getElementById("back");
     back.textContent = "← Previous Page";
     back.href = site + SET.back;
-    /* If the visitor came here from the CB's website, Previous Page works like the browser's
-       Back button: it skips any groups opened on this page and returns to the exact page they
+    /* Moving between groups on this page replaces the address instead of adding a history step,
+       so one Back (or one Previous Page) always leaves the guides in a single step. */
+    document.addEventListener("click", e => {
+      const a = e.target.closest('a[href^="#"]');
+      if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault();
+      location.replace(a.getAttribute("href"));
+    });
+    /* If the visitor came here from the CB's website, Previous Page returns to the exact page they
        came from (including the Home-page version of the Saltwater/Freshwater page). */
     let fromSite = false;
     try { const r = document.referrer ? new URL(document.referrer) : null;
           fromSite = !!r && /(^|\.)(squarespace\.com|cbstropicalaquarium\.com)$/i.test(r.hostname); } catch(e){}
-    if (fromSite) {
-      let depth = 0;
-      try { const s = history.state; if (s && typeof s.cbsDepth === "number") depth = s.cbsDepth; else history.replaceState({cbsDepth:0}, ""); } catch(e){}
-      window.addEventListener("hashchange", () => {
-        try { const s = history.state;
-              if (s && typeof s.cbsDepth === "number") depth = s.cbsDepth;   /* moved back/forward */
-              else { depth = depth + 1; history.replaceState({cbsDepth:depth}, ""); }  /* opened a new group */
-        } catch(e){}
-      });
-      back.addEventListener("click", e => { e.preventDefault(); history.go(-(depth + 1)); });
+    if (fromSite && history.length > 1) {
+      back.addEventListener("click", e => { e.preventDefault(); history.back(); });
     }
     document.querySelectorAll("#sitenav a[data-page]").forEach(a => a.href = site + a.dataset.page);
   }
