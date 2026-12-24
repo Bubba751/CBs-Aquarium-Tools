@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<!-- CB's Care Guide Browser  v2026-12-23-a
-     Add ?set=saltwater to the address for the Saltwater Fish and Invertebrates guides only
+<!-- CB's Care Guide Browser  v2026-12-23-b
+     Add ?set=saltwater or ?set=freshwater to the address for just those guides
      (no search box, site menu and Previous Page at the top). -->
 
 <html lang="en">
@@ -166,6 +166,12 @@ const SETS = {
     cats:  ["saltwater-fish","saltwater-inverts"],
     root:  "Saltwater Care Guides",
     back:  "saltwater"          /* the CB's website page that Previous Page returns to */
+  },
+  freshwater: {
+    title: "CB's Freshwater Fish and Inverts Care Guides",
+    cats:  ["freshwater-fish","freshwater-inverts"],
+    root:  "Freshwater Care Guides",
+    back:  "freshwater"
   }
 };
 const SET = SETS[new URLSearchParams(location.search).get("set")] || null;
