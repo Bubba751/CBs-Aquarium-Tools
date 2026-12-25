@@ -110,7 +110,9 @@
   /* ---------- Accounts and lists ---------- */
   .acct{margin:0 0 16px;padding:12px 16px;background:#131a33;border-radius:12px;font-size:17px;line-height:1.5}
   .acct a{color:#7fd3e0;font-weight:700}
-  .acct .who{color:#9aa6b8;font-size:14px}
+  .acct .who{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+  .acct .alias{color:#fff;font-size:19px}
+  .acct .logout{color:#9aa6b8 !important;font-weight:400 !important;font-size:14px}
   .acct .lists{display:flex;flex-wrap:wrap;gap:10px 18px;margin:4px 0 0}
   .acct .lists a{font-size:18px}
   .form{max-width:460px}
@@ -554,7 +556,8 @@ let CURRENT = null;      // guide open in the viewer {name, url}
 let PENDING_EMAIL = "";  // email waiting for its code
 const tok = {
   get(){ try { return localStorage.getItem("cbsListsToken") || ""; } catch(e){ return ""; } },
-  set(t){ try { t ? localStorage.setItem("cbsListsToken", t) : localStorage.removeItem("cbsListsToken"); } catch(e){} }
+  set(t){ try { t ? localStorage.setItem("cbsListsToken", t) : (localStorage.removeItem("cbsListsToken"), localStorage.removeItem("cbsListsAlias")); } catch(e){} },
+  alias(a){ try { if (a !== undefined) localStorage.setItem("cbsListsAlias", a); return localStorage.getItem("cbsListsAlias") || ""; } catch(e){ return ""; } }
 };
 async function api(action, data){
   const res = await fetch(API_URL, {method:"POST", body:JSON.stringify(Object.assign({action, token:tok.get()}, data||{}))});
@@ -569,11 +572,15 @@ function drawAcctBox(){
   const box = $("acct");
   if (SET) { box.hidden = true; return; }       // Saltwater/Freshwater-only pages: no account box
   box.hidden = false;
-  if (!ME) {
+  if (ME) tok.alias(ME.alias || "");
+  if (!ME && !tok.get()) {
     box.innerHTML = `<a href="#acct/login">Login</a> to create your list accounts. Or <a href="#acct/register">register</a>.`;
   } else {
-    box.innerHTML = `<div class="who">Signed in as <b>${esc(ME.alias)}</b> · <a href="#" id="logout">Log out</a></div>
-      <div class="lists"><a href="#mylist/animals">1. Your animals (${ME.lists.animals.length})</a><a href="#mylist/wishlist">2. Wishlist (${ME.lists.wishlist.length})</a></div>`;
+    // Logged in (or a saved login still being checked): show only the alias and the two lists
+    const alias = ME ? ME.alias : tok.alias();
+    const n = l => ME ? ` (${ME.lists[l].length})` : "";
+    box.innerHTML = `<div class="who"><b class="alias">${esc(alias)}</b> <a href="#" id="logout" class="logout">Log out</a></div>
+      <div class="lists"><a href="#mylist/animals">1. Your animals${n("animals")}</a><a href="#mylist/wishlist">2. Wishlist${n("wishlist")}</a></div>`;
     $("logout").onclick = async e => { e.preventDefault(); try { await api("logout"); } catch(_){} tok.set(""); ME = null; location.hash = ""; render(); };
   }
 }
