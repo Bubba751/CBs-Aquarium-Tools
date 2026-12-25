@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<!-- CB's Care Guide Browser  TEST VERSION with accounts and lists  v2026-12-25-a
+     Hidden test page: not linked from the website. When approved, this becomes care-cards.html.
+     Add ?set=saltwater or ?set=freshwater to the address for just those guides
+     (no search box, site menu and Previous Page at the top). -->
+
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Care Guides — CB's Tropical Aquarium</title>
+<meta name="description" content="Care guides for every fish, invert and plant at CB's Tropical Aquarium in Portland, OR: tank size, temperament, water parameters, food and care tips.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#0b2540; --navy-2:#123a5e; --aqua:#1fb5c9; --aqua-soft:#e3f6f9;
+    --coral:#f37321; --ink:#1b2733; --muted:#5d6b78; --line:#dde5ec; --bg:#f6f9fb; --tile:#dcf1f7; --tile-hover:#c9eaf3;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Nunito Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+  header{background:linear-gradient(135deg,var(--navy),var(--navy-2));color:#fff;padding:22px 0 18px}
+  header .wrap{padding:0 18px}
+  .wrap{max-width:960px;margin:0 auto}
+  .back{display:inline-block;margin:0 0 10px;color:#b9d3e6;text-decoration:none;font-size:14px;font-weight:600}
+  .back:hover{color:#fff;text-decoration:underline}
+  h1{margin:0 0 4px;font-size:26px;font-weight:800;letter-spacing:.2px}
+  .sub{margin:0 0 14px;color:#b9d3e6;font-size:15px}
+  .search{position:relative}
+  .search input{width:100%;font:inherit;font-size:16px;padding:12px 14px 12px 40px;border-radius:10px;border:0;outline:none;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+  .search input:focus{box-shadow:0 0 0 3px var(--aqua)}
+  .search svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);opacity:.5}
+  main{padding:16px 18px 40px}
+  .crumbs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;margin:2px 0 14px;color:var(--muted);min-height:20px}
+  .crumbs a{color:var(--navy-2);text-decoration:none;font-weight:600}
+  .crumbs a:hover{text-decoration:underline}
+  h2{font-size:21px;margin:0 0 12px;font-weight:800;color:var(--navy)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+  .tile{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--tile);border:1px solid #bfe3ec;border-radius:12px;padding:16px;text-decoration:none;color:var(--ink);font-weight:700;font-size:17px;transition:transform .12s,box-shadow .12s,border-color .12s;cursor:pointer;text-align:left;width:100%;font-family:inherit}
+  .tile:hover,.tile:focus-visible{background:var(--tile-hover);transform:translateY(-1px);box-shadow:0 4px 14px rgba(11,37,64,.1);border-color:var(--aqua);outline:none}
+  .tile.cat{flex-direction:column;align-items:flex-start;padding:18px;border-top:4px solid var(--aqua)}
+  .tile.cat .emoji{font-size:26px;line-height:1}
+  .count{font-size:13px;font-weight:700;color:var(--navy);background:#fff;border-radius:999px;padding:3px 9px;white-space:nowrap}
+  .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
+  .card-btn{font-weight:600;font-size:16px;padding:13px 14px}
+  .card-btn .arrow{color:var(--coral);font-weight:800}
+  .tag{display:block;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:2px}
+  .lead{margin:0 0 18px;padding:18px 20px;background:#fff;border-left:5px solid var(--aqua);border-radius:12px;box-shadow:0 2px 10px rgba(11,37,64,.07)}
+  .lead p{margin:0 0 10px;font-size:22px;line-height:1.45;color:var(--navy);font-weight:600}
+  .lead p:last-child{margin:0}
+  .lead .stock{font-size:18px;font-weight:700;color:var(--coral)}
+  .intro{margin:0 0 18px;font-size:18px;line-height:1.5;color:var(--ink);max-width:760px}
+  main .search{margin:0 0 14px}
+  main .search input{border:1px solid #c9dbe6}
+  .empty,.note{color:var(--muted);font-size:15px}
+  .note{margin-top:22px;font-size:13px}
+  /* viewer */
+  .viewer{position:fixed;inset:0;background:rgba(6,20,35,.72);display:none;align-items:center;justify-content:center;z-index:50;padding:12px}
+  .viewer.open{display:flex}
+  .panel{background:#fff;border-radius:16px;width:min(430px,100%);height:min(860px,100%);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+  .bar{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--navy);color:#fff}
+  .bar .title{flex:1;font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bar a,.bar button{font:inherit;font-size:13px;font-weight:700;color:#fff;background:rgba(255,255,255,.14);border:0;border-radius:8px;padding:7px 10px;text-decoration:none;cursor:pointer;white-space:nowrap}
+  .bar button.close{background:var(--coral)}
+  .panel iframe{flex:1;width:100%;border:0;background:#fff}
+  @media (max-width:520px){
+    h1{font-size:22px}
+    .lead p{font-size:19px}
+    .lead .stock{font-size:16px}
+    .viewer{padding:0}
+    .panel{width:100%;height:100%;border-radius:0}
+    /* Phones: two category tiles per row, compact, bigger Back to Home tap target */
+    .grid{grid-template-columns:1fr 1fr;gap:10px}
+    .tile{font-size:15px;padding:12px}
+    .tile.cat{padding:12px}
+    .tile.cat .emoji{font-size:22px}
+    .back{font-size:17px;padding:6px 0}
+  }
+
+  /* Dark theme to match the CB's website (Squarespace "black" sections) */
+  body{background:#0a0d1f;color:#fafafa}
+  header{background:#0a0d1f;border-bottom:1px solid rgba(255,255,255,.08)}
+  .back{color:#f37321}
+  .back:hover{color:#ff9a57}
+  h2{color:#fafafa}
+  .intro{color:#d9dee8}
+  .crumbs{color:#9aa6b8}
+  .crumbs a{color:#7fd3e0}
+  .lead{background:#131a33;box-shadow:none;border-left-color:var(--aqua)}
+  .lead p{color:#fafafa}
+  .empty,.note{color:#9aa6b8}
+  main .search input{border:1px solid #2a3350}
+
+  /* Site menu (used on the saltwater-only page) */
+  .sitenav{display:none;flex-wrap:wrap;justify-content:center;gap:6px 22px;margin:0 0 16px;padding:0 0 14px;border-bottom:1px solid rgba(255,255,255,.08)}
+  .sitenav a{color:#fafafa;text-decoration:none;font-size:16px;font-weight:600;padding:4px 0}
+  .sitenav a:hover{color:#7fd3e0;text-decoration:underline}
+  body.set .sitenav{display:flex}
+  body.set .search, body.set #lead{display:none}
+  body.set h1{font-size:30px;line-height:1.2}
+  .set-section{margin:0 0 26px}
+  @media (max-width:520px){
+    .sitenav{display:none;gap:8px}
+    body.set .sitenav{display:grid;grid-template-columns:1fr 1fr}
+    .sitenav a{display:block;text-align:center;border:1px solid rgba(255,255,255,.35);border-radius:10px;padding:9px 4px;font-size:15px}
+    body.set h1{font-size:24px}
+  }
+
+  /* ---------- Accounts and lists ---------- */
+  .acct{margin:0 0 16px;padding:12px 16px;background:#131a33;border-radius:12px;font-size:17px;line-height:1.5}
+  .acct a{color:#7fd3e0;font-weight:700}
+  .acct .who{color:#9aa6b8;font-size:14px}
+  .acct .lists{display:flex;flex-wrap:wrap;gap:10px 18px;margin:4px 0 0}
+  .acct .lists a{font-size:18px}
+  .form{max-width:460px}
+  .form h2{margin-bottom:8px}
+  .form p{color:#d9dee8;font-size:16px;line-height:1.5;margin:0 0 12px}
+  .form ol{color:#d9dee8;font-size:16px;line-height:1.6;margin:0 0 16px;padding-left:22px}
+  .form label{display:block;font-weight:700;font-size:15px;margin:12px 0 4px}
+  .form label small{font-weight:400;color:#9aa6b8}
+  .form input[type=email],.form input[type=text],.form input[type=tel]{width:100%;font:inherit;font-size:17px;padding:11px 12px;border-radius:10px;border:1px solid #2a3350;background:#fff;color:#1b2733}
+  .form .code{font-size:26px !important;letter-spacing:6px;text-align:center;max-width:220px}
+  .form .check{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:14px;color:#d9dee8;line-height:1.45}
+  .form .check input{margin-top:3px;width:18px;height:18px;flex:none}
+  .btn{display:inline-block;font:inherit;font-weight:800;font-size:16px;color:#fff;background:var(--coral);border:0;border-radius:999px;padding:11px 22px;margin:16px 10px 0 0;cursor:pointer;text-decoration:none}
+  .btn:disabled{opacity:.6;cursor:default}
+  .btn.ghost{background:transparent;border:1px solid #2a3350;color:#7fd3e0}
+  .msg{margin:12px 0 0;font-size:15px;min-height:1px}
+  .msg.err{color:#ff9a8a} .msg.ok{color:#8fe3a1}
+  .mylist{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:8px;max-width:620px}
+  .mylist li{display:flex;align-items:center;gap:10px;background:var(--tile);border:1px solid #bfe3ec;border-radius:12px;padding:10px 12px}
+  .mylist a{flex:1;color:#1b2733;font-weight:700;text-decoration:none;font-size:16px}
+  .mylist a:hover{text-decoration:underline}
+  .mylist button{font:inherit;font-size:13px;font-weight:700;color:#5d6b78;background:#fff;border:1px solid #c9dbe6;border-radius:8px;padding:5px 9px;cursor:pointer}
+  body.acctview main .search{display:none}
+  .form a{color:#7fd3e0;font-weight:700}
+  .alias{font-size:15px;color:#9aa6b8;margin:0 0 2px}
+  .addbar{display:flex;gap:8px;padding:8px 12px;background:#123a5e;flex-wrap:wrap}
+  .addbar button,.addbar a{flex:1;font:inherit;font-size:14px;font-weight:800;color:#fff;background:rgba(255,255,255,.16);border:0;border-radius:8px;padding:9px 8px;cursor:pointer;text-align:center;text-decoration:none;white-space:nowrap}
+  .addbar button.on{background:#1f8f5a}
+  .addbar .hint{flex-basis:100%;font-size:12px;color:#b9d3e6;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <nav class="sitenav" id="sitenav" aria-label="CB's website menu">
+      <a data-page="our-expertise" href="https://www.cbstropicalaquarium.com/our-expertise">Our Expertise</a>
+      <a data-page="our-products" href="https://www.cbstropicalaquarium.com/our-products">Products</a>
+      <a href="care-cards.html">Care Guides</a>
+      <a data-page="services" href="https://www.cbstropicalaquarium.com/services">Services</a>
+      <a data-page="gallery" href="https://www.cbstropicalaquarium.com/gallery">Gallery</a>
+      <a data-page="brands" href="https://www.cbstropicalaquarium.com/brands">Brands</a>
+      <a data-page="why-cbs" href="https://www.cbstropicalaquarium.com/why-cbs">About Us</a>
+      <a data-page="contact" href="https://www.cbstropicalaquarium.com/contact">Contact Us</a>
+    </nav>
+    <a class="back" id="back" href="https://www.cbstropicalaquarium.com/">← Back to Home</a>
+    <h1 id="title">CB's Care Guides</h1>
+  </div>
+</header>
+<main class="wrap">
+  <div class="acct" id="acct" hidden></div>
+  <div class="lead" id="lead">
+    <p>CB's has developed care guides for every fish, invert, and plant we carry. These care guides are also available in the store by using the QR codes located on each tank.</p>
+    <p class="stock">Note: Not all are guaranteed to be in stock.</p>
+  </div>
+    <div class="search">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0b2540" stroke-width="2.5" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="Search all care guides (e.g. clown, tetra, anubias)" autocomplete="off" aria-label="Search care guides">
+    </div>
+  <nav class="crumbs" id="crumbs" aria-label="Breadcrumb"></nav>
+  <div id="view"></div>
+  <p class="note" id="note"></p>
+</main>
+
+<div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-label="Care guide">
+  <div class="panel">
+    <div class="bar">
+      <span class="title" id="vTitle"></span>
+      <a id="vOpen" target="_blank" rel="noopener">Open ↗</a>
+      <button class="close" id="vClose" aria-label="Close care guide">Close ✕</button>
+    </div>
+    <div class="addbar" id="addbar"></div>
+    <iframe id="vFrame" title="Care guide"></iframe>
+  </div>
+</div>
+
+<script>
+/* ---------- Configuration ---------- */
+const OWNER = "Bubba751";
+const CATEGORIES = [
+  {slug:"freshwater-fish",    name:"Freshwater Fish",    emoji:"🐠", repo:"Freshwater-Fish-HTML-Files-V3"},
+  {slug:"freshwater-inverts", name:"Freshwater Inverts", emoji:"🦐", repo:"Freshwater-Inverts-HTML-Files"},
+  {slug:"pond-fish",          name:"Pond Fish",          emoji:"🎏", repo:"Pond-Fish-HTML-Files"},
+  {slug:"saltwater-fish",     name:"Saltwater Fish",     emoji:"🐟", repo:"Saltwater-HTML-Files"},
+  {slug:"saltwater-inverts",  name:"Saltwater Inverts",  emoji:"🦀", repo:"Saltwater-Inverts-HTML-Files"},
+  {slug:"plants",             name:"Plants",             emoji:"🌿", repo:"Plants"}
+];
+/* Pages that show only some categories: care-cards.html?set=saltwater */
+const SETS = {
+  saltwater: {
+    title: "CB's Saltwater Fish and Inverts Care Guides",
+    cats:  ["saltwater-fish","saltwater-inverts"],
+    root:  "Saltwater Care Guides",
+    back:  "saltwater"          /* the CB's website page that Previous Page returns to */
+  },
+  freshwater: {
+    title: "CB's Freshwater Fish and Inverts Care Guides",
+    cats:  ["freshwater-fish","freshwater-inverts"],
+    root:  "Freshwater Care Guides",
+    back:  "freshwater"
+  }
+};
+const SET = SETS[new URLSearchParams(location.search).get("set")] || null;
+const SHOWN = SET ? CATEGORIES.filter(c => SET.cats.includes(c.slug)) : CATEGORIES;
+const ROOT = SET ? SET.root : "All categories";
+
+/* Files in the repos that are tools, not care cards */
+const SKIP = new Set(["index","CBs-Aquarium-Tools","browser-print-test"]);
+
+/* Group names shown on the site, keyed by the first word of the file name */
+const LABELS = {
+  Angel:"Angelfish", Barb:"Barbs", Betta:"Bettas", Cichlid:"Cichlids", Danio:"Danios", Discus:"Discus",
+  Eel:"Eels", Goldfish:"Goldfish", Gourami:"Gouramis", Guppy:"Guppies", Loach:"Loaches", Pleco:"Plecos",
+  Rainbow:"Rainbowfish", Ram:"Rams", Rasbora:"Rasboras", Shark:"Sharks", Swordtail:"Swordtails", Tetra:"Tetras",
+  Catfish:"Catfish", Goby:"Gobies", Bichir:"Bichirs", Axolotyl:"Axolotls",
+  Tang:"Tangs", Clown:"Clownfish", Wrasse:"Wrasses", Butterfly:"Butterflyfish", Rabbitfish:"Rabbitfish",
+  Blenny:"Blennies", Trigger:"Triggerfish", Puffer:"Puffers", Basslet:"Basslets", Sweetlips:"Sweetlips",
+  Longhorn:"Cowfish", Lionfish:"Lionfish", Hawk:"Hawkfish", Dottyback:"Dottybacks", Cardinal:"Cardinalfish",
+  Shrimp:"Shrimp", Snail:"Snails", Crab:"Crabs", Starfish:"Starfish", Anemone:"Anemones"
+};
+/* Cards whose first word doesn't name their group. Matched against the start of the file name. */
+const OVERRIDES = {
+  "freshwater-fish": [
+    ["Acara","Cichlids"],["Apisto","Cichlids"],["Redhead Tapajo","Cichlids"],
+    ["Royal Farlowella","Catfish"],
+    ["Marble Hatchet","Hatchetfish"],["Platinum Hatchet","Hatchetfish"],
+    ["Frog","Frogs"],["Molly","Mollies"],["Silver Dollar","Silver Dollars"],
+    ["Garra","Garras"],["Panda Garra","Garras"],
+    ["Clown Knife","Knifefish"],["Ghost Knife","Knifefish"]
+  ],
+  "plants": [
+    ["Anubias","Anubias"],["Java Fern","Java Ferns"],["Fern Java","Java Ferns"],
+    ["Amazon Plant","Sword Plants"],["Broadleaf Sword","Sword Plants"],["Harbich Sword","Sword Plants"],["Melon Plant","Sword Plants"],
+    ["Green Rotala","Rotala"],["Orange Rotala","Rotala"],["Red Cross Rotala","Rotala"],["Rotala","Rotala"],
+    ["Ludwigia","Ludwigia"],["Hygro","Hygrophila"],
+    ["Dwarf Sagittaria","Sagittaria"],["Narrowleaf Sagittaria","Sagittaria"]
+  ]
+};
+const OTHER = { "plants":"More Plants" };   /* name of the catch-all group; default "Other" */
+
+/* Categories with a fixed group list. Only these groups are shown, in this order;
+   cards that don't match any group are left out. Each group lists the name starts that belong to it. */
+const FIXED_GROUPS = {
+  "freshwater-fish": [
+    ["Angel Fish",  ["Angel"]],
+    ["Barbs",       ["Barb"]],
+    ["Betta Fish",  ["Betta"]],
+    ["Bichir Fish", ["Bichir"]],
+    ["Catfish",     ["Catfish","Royal Farlowella"]],
+    ["Cichlid",     ["Cichlid","Acara","Apisto","Redhead Tapajo"]],
+    ["Discus",      ["Discus"]],
+    ["Eels",        ["Eel"]],
+    ["Ghost Knife", ["Ghost Knife"]],
+    ["Goby",        ["Goby"]],
+    ["Gourami",     ["Gourami"]],
+    ["Guppy",       ["Guppy"]],
+    ["Loach",       ["Loach"]],
+    ["Molly",       ["Molly"]],
+    ["Platy",       ["Platy"]],
+    ["Pleco",       ["Pleco"]],
+    ["Rainbow",     ["Rainbow"]],
+    ["Ram",         ["Ram"]],
+    ["Rasbora",     ["Rasbora"]],
+    ["Shark",       ["Shark"]],
+    ["Swordtail",   ["Swordtail"]],
+    ["Tetra",       ["Tetra"]]
+  ],
+  "freshwater-inverts": [
+    ["Shrimp", ["Shrimp"]],
+    ["Snails", ["Snail"]]
+  ],
+  "pond-fish": [
+    ["Goldfish", ["Goldfish"]]
+  ],
+  "saltwater-fish": [
+    ["Angel Fish",       ["Angel"]],
+    ["Basslets",         ["Basslet"]],
+    ["Blenny Fish",      ["Blenny"]],
+    ["Butterfly",        ["Butterfly"]],
+    ["Clown",            ["Clown"]],
+    ["Dottyback",        ["Dottyback"]],
+    ["Eel",              ["Eel"]],
+    ["Filefish",         ["Filefish"]],
+    ["Goby",             ["Goby"]],
+    ["Hawkfish",         ["Hawk"]],
+    ["Lionfish",         ["Lionfish"]],
+    ["Longhorn Cowfish", ["Longhorn"]],
+    ["Mandarin",         ["Mandarin"]],
+    ["Parrotfish",       ["Parrotfish"]],
+    ["Puffer",           ["Puffer"]],
+    ["Rabbitfish",       ["Rabbitfish"]],
+    ["Tangs",            ["Tang"]],
+    ["Wrasses",          ["Wrasse"]]
+  ],
+  "plants": [
+    ["Plants", [""]]   /* one list of every plant, no subcategories */
+  ],
+  "saltwater-inverts": [
+    ["Anemones", ["Anemone"]],
+    ["Crabs",    ["Crab"]],
+    ["Scallops", ["Scallops"]],
+    ["Shrimp",   ["Shrimp"]],
+    ["Snails",   ["Snail"]],
+    ["Starfish", ["Starfish"]]
+  ]
+};
+
+/* Snapshot of the card lists, used if GitHub can't be reached. Updated: 2026-12-17 */
+const SNAPSHOT = {"Freshwater-Fish-HTML-Files-V3":["Acara Thread Fin","African Butterfly Fish","Angel Black Veil (Extra Large)","Angel Black Veil (Large)","Angel Black Veil (Medium)","Angel Black Veil (Small)","Angel Blue (Extra Large)","Angel Blue (Large)","Angel Blue (Medium)","Angel Blue (Small)","Angel Glo (Extra Large)","Angel Glo (Large)","Angel Glo (Medium)","Angel Glo (Small)","Angel Koi (Extra Large)","Angel Koi (Large)","Angel Koi (Medium)","Angel Koi (Small)","Angel Koi Dark (Extra Large)","Angel Koi Dark (Large)","Angel Koi Dark (Medium)","Angel Koi Dark (Small)","Angel Koi Red (Extra Large)","Angel Koi Red (Large)","Angel Koi Red (Medium)","Angel Koi Red (Small)","Angel Marble (Extra Large)","Angel Marble (Large)","Angel Marble (Medium)","Angel Marble (Small)","Angel Platinum (Extra Large)","Angel Platinum (Large)","Angel Platinum (Medium)","Angel Platinum (Small)","Angel Silver (Extra Large)","Angel Silver (Large)","Angel Silver (Medium)","Angel Silver (Small)","Apisto Bebas","Axolotyl (Large)","Axolotyl (Small)","Barb Black Spot","Barb Cherry","Barb Cherry Albino","Barb Clown","Barb Glo","Barb Gold","Barb Green","Barb Green Tiger","Barb Jade","Barb Mascara","Barb Odessa","Barb Panda","Barb Rhombo","Barb Tiger","Barb Tiger Albino","Barb TinFoil","Barb TinFoil Gold","Betta Crowntail (Female)","Betta Crowntail (Male)","Betta Female","Betta Halfmoon (Female)","Betta Halfmoon (Male)","Betta Halfmoon Koi Female","Betta Male","Betta Plakat (Female)","Betta Plakat (Male)","Betta Veiltail","Bichir Albino","Bichir Delhezi","Catfish Adolpho's Cory","Catfish Albino Cory","Catfish Albino Cory Extra Large","Catfish Albino Peppered Cory","Catfish Black Fin Cory","Catfish Burmese Marble","Catfish Cory Black","Catfish Dwarf Bumble Bee","Catfish Dwarf Petricola","Catfish False Bandit","Catfish Glass","Catfish Julii Cory","Catfish Metae","Catfish Otto","Catfish Paleatus Cory","Catfish Panda Cory","Catfish Peppered Cory","Catfish Peru Cory","Catfish Pictus","Catfish Polka Dot Fairy Cory","Catfish Red Sailfin Cory","Catfish Skunk Cory","Catfish Spotted Raphael","Catfish Sterbai Cory","Catfish Striped Raphael","Cichlid Acara Blue","Cichlid Apistogramma","Cichlid Apistogramma (Blue Pair)","Cichlid Apistogramma (Hong Sloi Pair)","Cichlid Apistogramma (Orange Flash Pair)","Cichlid Apistogramma (Petras Pair)","Cichlid Apistogramma (Red Double Pair)","Cichlid Apistogramma (Red Fire Pair)","Cichlid Apistogramma (Red Super Pair)","Cichlid Arowana","Cichlid Arowana (Small)","Cichlid Arowana Jardini","Cichlid Arowana Jardini (Small)","Cichlid Blue Acara","Cichlid Blue Apistogramma","Cichlid Clown Knife","Cichlid Electric Blue Acara","Cichlid Electric Blue Dempsey","Cichlid Electric Blue Dempsey (Large)","Cichlid Electric Blue Dempsey (Small)","Cichlid Festivum","Cichlid Fire Mouth","Cichlid Green Terror","Cichlid Green Texas","Cichlid Jack Dempsey","Cichlid Jewell Cichlid","Cichlid Kribensis","Cichlid Mbuna","Cichlid Mbuna (Large)","Cichlid Mbuna (Medium)","Cichlid Oscar","Cichlid Oscar Albino","Cichlid Oscar Red","Cichlid Oscar Tiger","Cichlid Parrot","Cichlid Parrot Blood","Cichlid Parrot Blood (Large)","Cichlid Parrot Blood (Small)","Cichlid Parrot Snow Polar","Cichlid Pea Puffer Figure 8","Cichlid Pea Puffer Spotted","Cichlid Peacock","Cichlid Pink Convict","Cichlid Polar Blue Parrot","Cichlid Polar Blue Parrot Large","Cichlid Polar Blue Parrot Small","Cichlid Rainbow (Turquoise)","Cichlid Red Devil","Cichlid Red Head","Cichlid Red Terror","Cichlid Rocket Gar","Cichlid Severum Gold","Cichlid Severum Gold Red Spotted","Cichlid Severum Green","Cichlid Severum Spotted Gold","Cichlid Silver Dollar","Cichlid Siver Dollar","Cichlid Texas","Clown Knife","Danio Celestial Pearl","Danio Glo","Danio Spring Glowlight","Danio Zebra","Discus Checkerboard (Large)","Discus Checkerboard (Medium)","Discus Cobalt","Discus Cobalt (Medium)","Discus Cover Red (Large)","Discus Cover Red (Medium)","Discus Diamond Blue (Large)","Discus Diamond Blue (Medium)","Discus Golden Phoenix (Large)","Discus Golden Phoenix (Medium)","Discus Leopard (Large)","Discus Leopard (Medium)","Discus Melon Red (Large)","Discus Melon Red (Medium)","Discus Melon Yellow (Large)","Discus Melon Yellow (Medium)","Discus Snakeskin Red (Large)","Discus Snakeskin Red (Medium)","Discus Tiger Yellow (Large)","Discus Tiger Yellow (Medium)","Eel Fire Eel (Large)","Eel Fire Eel (Small)","Eel Peacock Eel","Eel Peacock Eel (Small)","Eel Ropefish (Large)","Eel Ropefish (Small)","Eel Tire Track Eel","Eel Tire Track Eel (Small)","Eel Yellowtail (Large)","Eel Yellowtail (Small)","Eel Zebra (Extra Large)","Eel Zebra (Large)","Eel Zebra (Medium)","Eel Zebra (Small)","Eel Zig Zag","Eel Zig Zag (Small)","Elephant Nose","Frog African Dwarf","Frogs","Garra Black","Ghost Knife","Ghost Knife (Large)","Goby Blue Cobalt","Goby Red Lip","Gold Cloud","Goldfish Black Moor","Goldfish Fantail","Goldfish Lionhead","Goldfish Oranda","Goldfish Ranchu","Goldfish Ryukin","Goldfish Shubunkin","Goldfish Shubunkin Bristol","Gourami Chocolate","Gourami Dwarf","Gourami Dwarf Fire Honey","Gourami Dwarf Powder Blue","Gourami Glo","Gourami Gold","Gourami Kissing","Gourami Kissing Pink","Gourami Large Pearl","Gourami Opaline","Gourami Paradise Blue","Gourami Pearl","Gourami Pearl (Large)","Gourami Red Flame","Gourami Small Pearl","Gourami Sunset","Guppy (Female)","Guppy (Male)","Guppy Blue (Metallic)","Guppy Red Head Dumbo (Male)","Guppy Red Head Tuxedo (Male)","Guppy Red Tail Dumbo (Male)","Killi","Loach Burma Border (Large)","Loach Burma Border (Medium)","Loach Burma Border (Small)","Loach Clown (Large)","Loach Clown (Medium)","Loach Clown (Small)","Loach Hillstream","Loach Horse Face","Loach Kuhli","Loach Kuhli Black","Loach Slender","Loach Yoyo","Loach Zebra","Marble Hatchet","Molly","Molly Balloon","Panda Garra","Platinum Hatchet","Platy","Pleco Ancitrus","Pleco Ancitrus Albino","Pleco Ancitrus Albino Longfin","Pleco Bristlenose","Pleco Bristlenose Longfin Pineapple","Pleco Bushynose Longfin","Pleco Bushynose Longfin Super Red","Pleco Bushynose Red","Pleco Butterfly","Pleco Clown","Pleco L018 Gold Spot (Large)","Pleco L018 Gold Spot (Small)","Pleco L052 Atabapo Butterfly","Pleco L066 King Tiger","Pleco L091 Red Fin","Pleco L128 Blue Phantom","Pleco L129","Pleco L177 Gold Nugget","Pleco L190 Royal (Large)","Pleco L190 Royal (Small)","Pleco L200 Green Phantom (Large)","Pleco L200 Green Phantom (Small)","Pleco L201 Snowball","Pleco L260 Queen Arabesque","Pleco L264","Pleco LDA033 Snowball","Pleco LO18","Pleco Longfin Red Bushynose","Pleco Royal","Pleco Rubber Lip","Pleco Sailfin Marble","Pleco Sailfin Spotted","Pleco Snow White","Rainbow Boseman","Rainbow Celebes","Rainbow Dwarf Praycox","Rainbow Emerald","Rainbow Millenium (Female)","Rainbow Millenium (Male)","Rainbow Red","Rainbow Turquoise","Ram Balloon Black","Ram Balloon Blue","Ram Balloon Electric Blue","Ram Balloon Gold","Ram Black Knight","Ram Blue","Ram Bolivian","Ram Electric Blue","Ram German Blue","Ram German Gold","Ram Gold","Rasbora Harlequin","Rasbora Heteromorpha","Rasbora Pork Chop","Rasbora Strawberry","Redhead Tapajo","Royal Farlowella","Shark Bala","Shark Glo","Shark Rainbow","Shark Rainbow Albino","Shark Red Tail","Shark Roseline","Siamese Algae Eater","Silver Dollar","Silver Dollar Red Hook","Swordtail (Female)","Swordtail (Male)","Swordtail (Pair)","Tetra Black Emperor","Tetra Black Line","Tetra Black Neon","Tetra Black Phantom","Tetra Black Skirt","Tetra Bleeding Heart","Tetra Blood Fin","Tetra Blue Emperor","Tetra Cardinal","Tetra Columbian","Tetra Congo","Tetra Congo Male","Tetra Ember","Tetra Glo","Tetra Glo Pristella","Tetra Glow Lite","Tetra Green Neon","Tetra Head & Tail","Tetra Lemon","Tetra Neon","Tetra Neon Green","Tetra Penguin","Tetra Pristella","Tetra Pristella Glo","Tetra Red & Blue","Tetra Red Eye","Tetra Red Phantom","Tetra Ruby","Tetra Rummy Nose","Tetra Serpae","Tetra White Fin"],"Freshwater-Inverts-HTML-Files":["Shrimp Amano","Shrimp Black Crystal","Shrimp Bloody Mary","Shrimp Blue Velvet","Shrimp Cherry","Shrimp Fire Red","Shrimp Giant Bluewood","Shrimp Golden","Shrimp Green","Shrimp Ocean Blue","Shrimp Orange","Shrimp Orange Rili","Shrimp Red Crystal","Shrimp Singapore","Shrimp Yellow","Snail Assassin","Snail Mystery","Snail Red Onion","Snail Zebra"],"Pond-Fish-HTML-Files":["Goldfish Black Moor (Large)","Goldfish Black Moor (Medium)","Goldfish Black Moor (Small)","Goldfish Fantail (Large)","Goldfish Fantail (Medium)","Goldfish Fantail (Small)","Goldfish Lionhead (Large)","Goldfish Lionhead (Medium)","Goldfish Lionhead (Small)","Goldfish Oranda (Large)","Goldfish Oranda (Medium)","Goldfish Oranda (Small)","Goldfish Ranchu (Large)","Goldfish Ranchu (Medium)","Goldfish Ranchu (Small)","Goldfish Ryukin (Large)","Goldfish Ryukin (Medium)","Goldfish Ryukin (Small)","Goldfish Shubunkin (Large)","Goldfish Shubunkin (Medium)","Goldfish Shubunkin (Small)","Goldfish Shubunkin Bristol (Small)"],"Saltwater-HTML-Files":["Angel Annularis (Large)","Angel Annularis (Medium)","Angel Asfur","Angel Bi-Color","Angel Black","Angel Blue Face","Angel Coral Beauty (Large)","Angel Coral Beauty (Medium)","Angel Coral Beauty (Small)","Angel Cream","Angel Cream (Large)","Angel Cream (Medium)","Angel Cream (Small)","Angel Eibli","Angel Emperor Adult (Large)","Angel Emperor Juvenile (Medium)","Angel Emperor Juvenile (Small)","Angel Flagfin","Angel Flagfin (Large)","Angel Flagfin (Medium)","Angel Flame (Extra Large)","Angel Flame (Large)","Angel Flame (Medium)","Angel Flame (Small)","Angel Flame Extra Large","Angel Flameback","Angel Flameback (Large)","Angel Flameback (Medium)","Angel Koran (Medium)","Angel Koran (Small)","Angel Lemon Peel","Angel Majestic (Large)","Angel Majestic (Medium)","Angel Passer","Angel Poma","Angel Potters","Angel Queen (Large)","Angel Queen (Medium)","Angel Rusty","Angel Singapore","Angel Singapore (Large)","Angel Singapore (Medium)","Angel Six Bar","Angel Yellow","Angel Yellow (Large)","Angel Yellow (Medium)","Anthias","Basslet Harlequin","Basslet Royal Gramma (Large)","Basslet Royal Gramma (Medium)","Basslet Royal Gramma (Small)","Blenny Algae","Blenny Bicolor","Blenny Canary","Blenny Flame Tail","Blenny Lawnmower","Blenny Midas","Blenny Pearly","Blenny Red Scooter","Blenny Ruby Red Dragonet","Blenny Starry","Blenny Tailspot","Butterfly Copperband","Butterfly Heniochus (Black & White)","Butterfly Klein","Butterfly Lemon","Butterfly Longnose","Butterfly Pakistani","Butterfly Pearlscale","Butterfly Raccoon","Butterfly Raflessi","Butterfly Saddleback","Butterfly Yellow Longnose","Butterfly Yellow Pyramid","Butterfly Zoster","CBs-Aquarium-Tools","Cardinal Banghai","Cardinal Pajama","Chromis","Clown Black & White","Clown Black Ice","Clown Black Storm","Clown DaVinci","Clown Domino","Clown False Percula (Ocellaris)","Clown Fancy White Extreme","Clown Frosbite","Clown Frozen","Clown Lightning Mochavinci Pair","Clown Long Fin","Clown Maroon","Clown Maroon Gold Lightning","Clown Maroon Lightning","Clown Mated Pairs","Clown Mocha","Clown Mochaccino","Clown Naked Ocellaris","Clown Percula","Clown Phantom","Clown Picasso","Clown Platinum","Clown Snowflake","Clown Storm - Black","Clown Storm - Mocha","Clown Storm - Orange","Clown Storm - Snow","Clown Storm - White","Clown Tomato","Clown Wyoming White","Dottyback Bicolor","Dottyback Neon","Dottyback Purple Fridmani","Eel Snowflake","Eel Zebra (Extra Large)","Eel Zebra (Large)","Eel Zebra (Medium)","Eel Zebra (Small)","Filefish","Goby Blue Spot Watchman","Goby Blue Spotted","Goby Blue Spotted Jawfish","Goby Diamond","Goby Diamond (Large)","Goby Diamond (Small)","Goby Dragon","Goby Engineer","Goby Firefish Purple","Goby Firefish Red","Goby Golden Head Sleeper","Goby Mandarin Green Dragonet (Large)","Goby Mandarin Green Dragonet (Medium)","Goby Mandarin Red","Goby Orange Banded","Goby Pearly Jawfish","Goby Pink Spot Watchman","Goby Tiger Wardi","Goby Yellow Spot Watchman","Goby Yellow Watchman","Hawk Flame","Hawk Longnose","Hawk Spotted","Lionfish Volitan (Large)","Lionfish Volitan (Medium)","Lionfish Volitan (Small)","Longhorn Cowfish (Large)","Longhorn Cowfish (Medium)","Longhorn Cowfish (Small)","Mandarin Spotted Green","Marine Betta","Moorish Idol","Parrotfish","Puffer Blue Spot Fiji (Large)","Puffer Blue Spot Fiji (Medium)","Puffer Dogface","Puffer Porcupine (Large)","Puffer Porcupine (Medium)","Puffer Porcupine (Small)","Puffer Spiny","Puffer Valentini","Rabbitfish Bicolor Foxface (Large)","Rabbitfish Bicolor Foxface (Medium)","Rabbitfish Bicolor Foxface (Small)","Rabbitfish Foxface (Large)","Rabbitfish Foxface (Medium)","Rabbitfish Foxface (Small)","Rabbitfish Metallic Foxface (Large)","Rabbitfish Metallic Foxface (Medium)","Rabbitfish Metallic Foxface (Small)","Rabbitfish One Spot","Rabbitfish Orangespot","Rabbitfish Scribbled","Snapper","Sweetlips Oriental","Sweetlips Spotted","Sweetlips Striped","Tang Achilles (Large)","Tang Achilles (Medium)","Tang Achilles (Small)","Tang Atlantic Blue (Large)","Tang Atlantic Blue (Medium)","Tang Atlantic Blue (Small)","Tang Blue Eyed Kole (Large)","Tang Blue Eyed Kole (Medium)","Tang Blue Eyed Kole (Small)","Tang Blue Hippo (Large)","Tang Blue Hippo (Medium)","Tang Blue Hippo (Small)","Tang Chevron Juvenile (Large)","Tang Chevron Juvenile (Medium)","Tang Chevron Juvenile (Small)","Tang Clown (Large)","Tang Clown (Medium)","Tang Clown (Small)","Tang Convict (Large)","Tang Convict (Medium)","Tang Convict (Small)","Tang Desjardini Sailfin (Large)","Tang Desjardini Sailfin (Medium)","Tang Desjardini Sailfin (Small)","Tang Eibli (Large)","Tang Eibli (Medium)","Tang Eibli (Small)","Tang Gemmatum (Large)","Tang Gemmatum (Medium)","Tang Gemmatum (Small)","Tang Gold Rim (Large)","Tang Gold Rim (Medium)","Tang Gold Rim (Small)","Tang Hybrid Blue Gold (Large)","Tang Hybrid Blue Gold (Medium)","Tang Hybrid Blue Gold (Small)","Tang Lieutenant (Large)","Tang Lieutenant (Medium)","Tang Lieutenant (Small)","Tang Mimic (Large)","Tang Mimic (Medium)","Tang Mimic (Small)","Tang Naso (Extra Large)","Tang Naso (Large)","Tang Naso (Medium)","Tang Naso (Small)","Tang Naso Blonde (Extra Large)","Tang Naso Blonde (Large)","Tang Naso Blonde (Medium)","Tang Naso Blonde (Small)","Tang Orange Shoulder (Large)","Tang Orange Shoulder (Medium)","Tang Orange Shoulder (Small)","Tang Powder Blue (Large)","Tang Powder Blue (Medium)","Tang Powder Blue (Small)","Tang Powder Brown (Large)","Tang Powder Brown (Medium)","Tang Powder Brown (Small)","Tang Purple (Large)","Tang Purple (Medium)","Tang Purple (Small)","Tang Sailfin (Large)","Tang Sailfin (Medium)","Tang Sailfin (Small)","Tang Sailfin Tang Red (Large)","Tang Sailfin Tang Red (Medium)","Tang Sailfin Tang Red (Small)","Tang Scopus (Large)","Tang Scopus (Medium)","Tang Scopus (Small)","Tang Sohal (Large)","Tang Sohal (Medium)","Tang Sohal (Small)","Tang Tomini (Large)","Tang Tomini (Medium)","Tang Tomini (Small)","Tang White Tail Bristletooth (Large)","Tang White Tail Bristletooth (Medium)","Tang White Tail Bristletooth (Small)","Tang White Tail Kole (Large)","Tang White Tail Kole (Medium)","Tang White Tail Kole (Small)","Tang Yellow (Large)","Tang Yellow (Medium)","Tang Yellow (Small)","Tang Yellow Chocolate Mimic (Large)","Tang Yellow Chocolate Mimic (Medium)","Tang Yellow Chocolate Mimic (Small)","Tang Yellow Eyed Kole (Large)","Tang Yellow Eyed Kole (Medium)","Tang Yellow Eyed Kole (Small)","Trigger Black Indicus","Trigger Blue Jaw","Trigger Clown","Trigger Huma (Large)","Trigger Huma (Medium)","Trigger Huma (Small)","Trigger Niger (Large)","Trigger Niger (Medium)","Trigger Rectangular (Large)","Trigger Rectangular (Medium)","Wrasse 6 Line","Wrasse Banana","Wrasse Blue Side","Wrasse Carpenter","Wrasse Christmas","Wrasse Exquisite","Wrasse Fairy","Wrasse Fairy Purple","Wrasse Fairy Solon","Wrasse Fairy Solorensis","Wrasse Flasher","Wrasse Harlequin Tusk","Wrasse Hogfish Dianas","Wrasse Leopard","Wrasse Lunare","Wrasse McCosker","Wrasse Melanarus","Wrasse Potters","Wrasse Rainbow","Wrasse Red Coris (Extra Large)","Wrasse Red Tail","Wrasse Tri-Color (Extra Large)","browser-print-test"],"Saltwater-Inverts-HTML-Files":["Anemone Bubble Tip","Anemone Bubble Tip Green","Anemone Bubble Tip Rose","Anemone Carpet","Anemone Rock Flower","Anemone Sebae","Crab Blue Leg Hermit","Crab Emerald Green","Crab Emerald Green (Lot of 2)","Crab Emerald Red","Crab Pom Pom","Crab Red Leg Hairy Hermit","Crab Red Leg Hermit","Crab Red Leg Hermit (Lot of 10)","Crab Red Leg Hermit (Lot of 5)","Crab Sally Lightfoot","Crab Scarlet Hermit","Scallops","Shrimp Cleaner (Large)","Shrimp Cleaner (Medium)","Shrimp Cleaner (Small)","Shrimp Clown (Large)","Shrimp Clown (Medium)","Shrimp Clown (Small)","Shrimp Coral Banded (Large)","Shrimp Coral Banded (Medium)","Shrimp Coral Banded (Small)","Shrimp Fire (Large)","Shrimp Fire (Medium)","Shrimp Fire (Small)","Shrimp Harlequin (Large)","Shrimp Harlequin (Medium)","Shrimp Harlequin (Small)","Shrimp Peppermint (Large)","Shrimp Peppermint (Medium)","Shrimp Peppermint (Small)","Shrimp Pistol (Large)","Shrimp Pistol (Medium)","Shrimp Pistol (Small)","Shrimp Sexy (Large)","Shrimp Sexy (Medium)","Shrimp Sexy (Small)","Snail Assassin","Snail Astrea","Snail Astrea (Lot of 10)","Snail Astrea (Lot of 4)","Snail Bumble Bee","Snail Cerith","Snail Cerith (Lot of 10)","Snail Cerith (Lot of 5)","Snail Margarita","Snail Margarita (Lot of 5)","Snail Nassarius","Snail Nassarius (Lot of 3)","Snail Nerite","Snail Red Onion","Snail Tiger Turbo","Snail Trochus","Starfish Blue Linkia","Starfish Brittle","Starfish Chocolate Chip","Starfish Red Brittle","Starfish Serpent","Starfish White Sand Sifting"],"Plants":["Amazon Plant","Amazon Plant Extra Large","Amazon Plant Large","Amazon Plant Medium","Amazon Plant Small","Anubias Barteri","Anubias Congensis","Anubias Frazeri","Anubias Hastifolia","Anubias Nana","Anubias Nancon","Anubias Supernova","Aponogeton Crispus","Broadleaf Sword","Corkscrew Plant","Dwarf Sagittaria","Fern Java Extra Large","Fern Java Windelov","Green Rotala","Grisebachii","Harbich Sword","Hygro Blue","Hygro Willow Plant","Java Fern Large","Java Fern Medium","Java Fern Narrowleaf","Ludwigia Dark Red","Ludwigia Peruensis","Melon Plant","Moneywort","Narrowleaf Sagittaria","Orange Rotala","Plant Banana","Plant Mat","Radican Plant","Red Cross Rotala","Rosette Medium","Rotala Wallichii","Scarlet Temple","Scarlet Variegated","Vesuvius Plant"]};
+
+/* ---------- Data ---------- */
+const CACHE_KEY = "cbsCareCards.v1", CACHE_MS = 60*60*1000;
+let DATA = {};   // slug -> {groups:[{slug,name,cards:[{file,label,full}]}], total}
+
+function cardUrl(repo, file){ return `https://${OWNER.toLowerCase()}.github.io/${repo}/${encodeURIComponent(file)}.html`; }
+const slugify = s => s.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+
+function groupFor(cat, name){
+  for (const [prefix, group] of (OVERRIDES[cat.slug]||[])) {
+    if (name === prefix || name.startsWith(prefix + " ")) return {group, strip:false};
+  }
+  const first = name.split(" ")[0];
+  if (LABELS[first]) return {group:LABELS[first], strip:true};
+  return {group:null, strip:false};
+}
+
+/* Same fish in several sizes: list Small → Medium → Large → Extra Large */
+const SIZES = ["extra small","small","medium","large","extra large","xl"];
+function splitSize(label){
+  const m = label.match(/^(.*?)\s*\(?\b(extra small|extra large|small|medium|large|xl)\)?\s*$/i);
+  return m ? [m[1], SIZES.indexOf(m[2].toLowerCase())] : [label, -1];
+}
+function bySize(a, b){  // alphabetical, sizes in order
+  const [an, as] = splitSize(a.label), [bn, bs] = splitSize(b.label);
+  return an.localeCompare(bn, undefined, {numeric:true}) || as - bs;
+}
+
+function build(lists){
+  for (const cat of CATEGORIES){
+    const files = (lists[cat.repo]||[]).filter(f => !SKIP.has(f));
+    if (FIXED_GROUPS[cat.slug]){
+      const starts = (f, p) => p === "" || f === p || f.startsWith(p + " ");
+      const groups = FIXED_GROUPS[cat.slug].map(([name, prefixes]) => ({
+        slug: slugify(name), name,
+        cards: files.filter(f => prefixes.some(p => starts(f, p)))
+                    .map(f => ({file:f, label:f, full:f, repo:cat.repo})).sort(bySize)
+      })).filter(g => g.cards.length);
+      DATA[cat.slug] = {groups, total: groups.reduce((n,g)=>n+g.cards.length, 0)};
+      continue;
+    }
+    const map = new Map(), loose = [];
+    for (const f of files){
+      const {group, strip} = groupFor(cat, f);
+      const label = f;   // always show the full card name
+      const card = {file:f, label, full:f, repo:cat.repo};
+      if (group){ if(!map.has(group)) map.set(group,[]); map.get(group).push(card); }
+      else loose.push(card);
+    }
+    // groups with a single card fold into the catch-all group
+    const otherName = OTHER[cat.slug] || "Other";
+    for (const [g, cards] of [...map]) if (cards.length < 2 && !Object.values(LABELS).includes(g)) { loose.push(...cards.map(c=>({...c,label:c.full}))); map.delete(g); }
+    const groups = [...map].sort((a,b)=>a[0].localeCompare(b[0]))
+      .map(([name,cards]) => ({slug:slugify(name), name, cards}));
+    if (loose.length) groups.push({slug:slugify(otherName), name:otherName, cards:loose});
+    for (const g of groups) g.cards.sort(bySize);
+    DATA[cat.slug] = {groups, total:files.length};
+  }
+}
+
+async function fetchLists(){
+  try{
+    const c = JSON.parse(localStorage.getItem(CACHE_KEY)||"null");
+    if (c && Date.now()-c.t < CACHE_MS) return {lists:c.lists, live:true};
+  }catch(e){}
+  try{
+    const results = await Promise.all(CATEGORIES.map(async cat=>{
+      const r = await fetch(`https://api.github.com/repos/${OWNER}/${cat.repo}/git/trees/HEAD`, {headers:{Accept:"application/vnd.github+json"}});
+      if (!r.ok) throw new Error(r.status);
+      const j = await r.json();
+      return [cat.repo, j.tree.filter(t=>t.type==="blob" && !t.path.includes("/") && /\.html$/i.test(t.path)).map(t=>t.path.replace(/\.html$/i,""))];
+    }));
+    const lists = Object.fromEntries(results);
+    try{ localStorage.setItem(CACHE_KEY, JSON.stringify({t:Date.now(), lists})); }catch(e){}
+    return {lists, live:true};
+  }catch(e){
+    return {lists:SNAPSHOT, live:false};
+  }
+}
+
+/* ---------- Views ---------- */
+const $ = id => document.getElementById(id);
+
+/* Return link: go back to whichever CB's site sent the visitor here
+   (the live site or the Squarespace test copy). Defaults to the live site. */
+(function(){
+  let home = null;
+  try { home = sessionStorage.getItem("cbsHome"); } catch(e){}
+  try {
+    const r = document.referrer ? new URL(document.referrer) : null;
+    if (r && /(^|\.)(squarespace\.com|cbstropicalaquarium\.com)$/i.test(r.hostname)) {
+      home = r.origin + "/";
+      try { sessionStorage.setItem("cbsHome", home); } catch(e){}
+    }
+  } catch(e){}
+  if (home) document.getElementById("back").href = home;
+  if (SET){
+    /* Saltwater page: site menu, its own heading, and Previous Page back to the website's Saltwater page */
+    const site = home || "https://www.cbstropicalaquarium.com/";
+    document.body.classList.add("set");
+    document.getElementById("title").textContent = SET.title;
+    document.title = SET.title;
+    const back = document.getElementById("back");
+    back.textContent = "← Previous Page";
+    back.href = site + SET.back;
+    /* Moving between groups on this page replaces the address instead of adding a history step,
+       so one Back (or one Previous Page) always leaves the guides in a single step. */
+    document.addEventListener("click", e => {
+      const a = e.target.closest('a[href^="#"]');
+      if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault();
+      location.replace(a.getAttribute("href"));
+    });
+    /* If the visitor came here from the CB's website, Previous Page returns to the exact page they
+       came from (including the Home-page version of the Saltwater/Freshwater page). */
+    let fromSite = false;
+    try { const r = document.referrer ? new URL(document.referrer) : null;
+          fromSite = !!r && /(^|\.)(squarespace\.com|cbstropicalaquarium\.com)$/i.test(r.hostname); } catch(e){}
+    if (fromSite && history.length > 1) {
+      back.addEventListener("click", e => { e.preventDefault(); history.back(); });
+    }
+    document.querySelectorAll("#sitenav a[data-page]").forEach(a => a.href = site + a.dataset.page);
+  }
+})();
+const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function crumbs(parts){
+  $("crumbs").innerHTML = parts.map((p,i)=> i<parts.length-1 ? `<a href="#${p.href}">${esc(p.text)}</a> ›` : `<span>${esc(p.text)}</span>`).join(" ");
+}
+function cardButtons(cards, showCat){
+  return `<div class="list">` + cards.map(c=>{
+    const tag = showCat ? `<span class="tag">${esc(c.catName)}</span>` : "";
+    return `<button class="tile card-btn" data-repo="${esc(c.repo)}" data-file="${esc(c.file)}"><span>${tag}${esc(c.label)}</span><span class="arrow">›</span></button>`;
+  }).join("") + `</div>`;
+}
+
+function render(){
+  drawAcctBox();
+  const acctView = /^#(acct|mylist)\//.test(location.hash);
+  document.body.classList.toggle("acctview", acctView);
+  if (acctView) { $("lead").hidden = true; return renderAccount(); }
+  const q = $("q").value.trim().toLowerCase();
+  const [catSlug, groupSlug] = location.hash.replace(/^#\/?/,"").split("/");
+  const cat = SHOWN.find(c=>c.slug===catSlug);
+  $("lead").hidden = (q.length >= 2) || !!cat;
+  if (q.length >= 2 && !SET) return renderSearch(q);
+  if (!cat && SET){
+    /* Saltwater page: every group of every category in the set, no search */
+    crumbs([]);
+    $("view").innerHTML = SHOWN.map(c=>
+      `<section class="set-section"><h2>${c.emoji} ${c.name}</h2><div class="grid">` + DATA[c.slug].groups.map(g=>
+        `<a class="tile" href="#${c.slug}/${g.slug}"><span>${esc(g.name)}</span><span class="count">${g.cards.length}</span></a>`).join("") +
+      `</div></section>`).join("");
+    return;
+  }
+  if (!cat){
+    crumbs([{text:"All categories"}]);
+    $("view").innerHTML = `<p class="intro">Each guide covers tank size, temperament, water parameters and our recommended food. Pick a category to find yours.</p><h2>Choose a category</h2><div class="grid">` + CATEGORIES.map(c=>
+      `<a class="tile cat" href="#${c.slug}"><span class="emoji">${c.emoji}</span><span>${c.name}</span><span class="count">${DATA[c.slug].total} guides</span></a>`).join("") + `</div>`;
+    return;
+  }
+  const d = DATA[cat.slug];
+  const group = d.groups.find(g=>g.slug===groupSlug);
+  // A category with one group (e.g. Pond Fish) goes straight to its cards
+  if (!group && d.groups.length === 1) return renderGroup(cat, d.groups[0], true);
+  if (!group){
+    crumbs([{text:ROOT,href:""},{text:cat.name}]);
+    $("view").innerHTML = `<h2>${cat.emoji} ${cat.name}</h2><div class="grid">` + d.groups.map(g=>
+      `<a class="tile" href="#${cat.slug}/${g.slug}"><span>${esc(g.name)}</span><span class="count">${g.cards.length}</span></a>`).join("") + `</div>`;
+    return;
+  }
+  renderGroup(cat, group, false);
+}
+function renderGroup(cat, group, only){
+  const parts = [{text:ROOT,href:""},{text:cat.name,href:cat.slug}];
+  if (!only) parts.push({text:group.name}); else parts[1] = {text:cat.name};
+  crumbs(parts);
+  $("view").innerHTML = `<h2>${only ? cat.emoji+" "+cat.name : esc(group.name)}</h2>` + cardButtons(group.cards, false);
+}
+function renderSearch(q){
+  const words = q.split(/\s+/);
+  const hits = [];
+  for (const cat of CATEGORIES) for (const g of DATA[cat.slug].groups) for (const c of g.cards){
+    const hay = (c.full + " " + g.name + " " + cat.name).toLowerCase();
+    if (words.every(w=>hay.includes(w))) hits.push({...c, label:c.full, catName:cat.name});
+  }
+  crumbs([{text:"All categories",href:""},{text:`Search: “${$("q").value.trim()}”`}]);
+  $("view").innerHTML = `<h2>${hits.length} matching card${hits.length===1?"":"s"}</h2>` +
+    (hits.length ? cardButtons(hits.slice(0,200), true) : `<p class="empty">No guides match. Try a shorter word, like “tang” or “sword”.</p>`);
+}
+
+/* ---------- Card viewer ---------- */
+function openCard(repo, file){ openGuide(cardUrl(repo, file), file); }
+function openGuide(url, file){
+  CURRENT = {name:file, url:url};
+  drawAddBar();
+  $("vTitle").textContent = file;
+  $("vOpen").href = url;
+  /* A fresh frame each time, so viewing a guide adds no steps to the browser's history
+     (changing an existing frame's address would, and Previous Page would need extra clicks) */
+  const old = $("vFrame"), f = document.createElement("iframe");
+  f.id = "vFrame"; f.title = "Care guide"; f.src = url;
+  old.replaceWith(f);
+  $("viewer").classList.add("open");
+  document.body.style.overflow = "hidden";
+  $("vClose").focus();
+}
+function closeCard(){
+  $("viewer").classList.remove("open");
+  const old = $("vFrame"), f = document.createElement("iframe");
+  f.id = "vFrame"; f.title = "Care guide";
+  old.replaceWith(f);
+  document.body.style.overflow = "";
+}
+document.addEventListener("click", e=>{
+  const b = e.target.closest(".card-btn");
+  if (b) openCard(b.dataset.repo, b.dataset.file);
+  const g = e.target.closest("a.guide-link");
+  if (g && !e.ctrlKey && !e.metaKey) { e.preventDefault(); openGuide(g.href, g.dataset.name); }
+});
+
+/* =====================================================================
+   ACCOUNTS AND LISTS (test version)
+   Customers register with email + alias (+ optional cell), log in with an
+   emailed 6-digit code, and keep two lists of care guides:
+   "animals" (Your animals) and "wishlist" (Wishlist).
+   Data lives in a Google Sheet behind a Google Apps Script web app.
+   ===================================================================== */
+const API_URL = "https://script.google.com/macros/s/AKfycbzkCHCl9yYz4gJklndJ7HSfAI4wN4foYeGqkVjHhit935hooY4HISx2yyejSm7hlgAk/exec";
+const LIST_NAMES = {animals:"Your animals", wishlist:"Wishlist"};
+let ME = null;           // {alias, email, lists:{animals:[], wishlist:[]}} when logged in
+let CURRENT = null;      // guide open in the viewer {name, url}
+let PENDING_EMAIL = "";  // email waiting for its code
+const tok = {
+  get(){ try { return localStorage.getItem("cbsListsToken") || ""; } catch(e){ return ""; } },
+  set(t){ try { t ? localStorage.setItem("cbsListsToken", t) : localStorage.removeItem("cbsListsToken"); } catch(e){} }
+};
+async function api(action, data){
+  const res = await fetch(API_URL, {method:"POST", body:JSON.stringify(Object.assign({action, token:tok.get()}, data||{}))});
+  const j = await res.json();
+  if (j.loggedOut) { tok.set(""); ME = null; drawAcctBox(); }
+  return j;
+}
+function inList(list, url){ return !!(ME && ME.lists[list].some(g=>g.url===url)); }
+
+/* Box under the heading: login/register links, or the two list links */
+function drawAcctBox(){
+  const box = $("acct");
+  if (SET) { box.hidden = true; return; }       // Saltwater/Freshwater-only pages: no account box
+  box.hidden = false;
+  if (!ME) {
+    box.innerHTML = `<a href="#acct/login">Login</a> to create your list accounts. Or <a href="#acct/register">register</a>.`;
+  } else {
+    box.innerHTML = `<div class="who">Signed in as <b>${esc(ME.alias)}</b> · <a href="#" id="logout">Log out</a></div>
+      <div class="lists"><a href="#mylist/animals">1. Your animals (${ME.lists.animals.length})</a><a href="#mylist/wishlist">2. Wishlist (${ME.lists.wishlist.length})</a></div>`;
+    $("logout").onclick = async e => { e.preventDefault(); try { await api("logout"); } catch(_){} tok.set(""); ME = null; location.hash = ""; render(); };
+  }
+}
+
+const LISTS_TEXT = `<p>Registering your account allows you to create two lists of Care Guides.</p>
+  <ol><li>A list of the fish you currently have</li><li>A list of the fish you'd like to have (Wishlist)</li></ol>`;
+
+function renderAccount(){
+  const [kind, which] = location.hash.slice(1).split("/");
+  const v = $("view");
+  if (kind === "mylist") {
+    if (!ME) { location.replace("#acct/login"); return; }
+    const list = LIST_NAMES[which] ? which : "animals";
+    crumbs([{text:"CB's Care Guides", href:""}, {text:LIST_NAMES[list]}]);
+    const items = ME.lists[list];
+    v.innerHTML = `<p class="alias">${esc(ME.alias)}</p><h2>${LIST_NAMES[list]}</h2>` +
+      (items.length
+        ? `<ul class="mylist">` + items.map(g=>`<li><a class="guide-link" href="${esc(g.url)}" data-name="${esc(g.name)}">${esc(g.name)}</a><button data-remove="${esc(g.url)}" data-list="${list}">Remove</button></li>`).join("") + `</ul>`
+        : `<p class="empty">Nothing here yet. Open any care guide and tap “Add to ${LIST_NAMES[list]}”.</p>`) +
+      `<p><a class="btn ghost" href="#">Return to CB's Care Guides</a></p>`;
+    v.querySelectorAll("[data-remove]").forEach(b => b.onclick = async () => {
+      b.disabled = true;
+      const j = await api("remove", {list:b.dataset.list, url:b.dataset.remove});
+      if (j.ok) { ME = j; render(); } else { b.disabled = false; alert(j.error); }
+    });
+    return;
+  }
+  if (ME && which !== "code") { location.replace("#"); return; }
+  if (which === "register") {
+    crumbs([{text:"CB's Care Guides", href:""}, {text:"Register"}]);
+    v.innerHTML = `<form class="form" id="f" novalidate><h2>Register</h2>${LISTS_TEXT}
+      <label for="em">Email address <small>(required)</small></label><input type="email" id="em" autocomplete="email" required>
+      <label for="al">Alias name <small>(this is the name that will show for your lists)</small></label><input type="text" id="al" maxlength="40" autocomplete="nickname">
+      <label for="ph">Cell phone number <small>(optional)</small></label><input type="tel" id="ph" autocomplete="tel">
+      <p style="margin-top:14px">Registration of your email address will allow CB's to email you notice of sales promotions.</p>
+      <label class="check"><input type="checkbox" id="tx"> <span>Also text me CB's sales promotions at this cell number. Message and data rates may apply. Reply STOP to opt out at any time. Not required to register.</span></label>
+      <button class="btn" id="go">Register</button> <a href="#acct/login">Already registered? Log in</a>
+      <p class="msg" id="msg"></p></form>`;
+    $("f").onsubmit = async e => {
+      e.preventDefault();
+      const email = $("em").value.trim(), alias = $("al").value.trim();
+      if (!email) return say("Please enter your email address.", true);
+      if (!alias) return say("Please enter an alias name.", true);
+      busy(true);
+      try {
+        const j = await api("register", {email, alias, phone:$("ph").value.trim(), textOptIn:$("tx").checked});
+        if (!j.ok) return say(j.error, true);
+        PENDING_EMAIL = email; location.hash = "acct/code";
+      } catch(_) { say("Couldn't reach CB's. Please try again.", true); } finally { busy(false); }
+    };
+    return;
+  }
+  if (which === "code") {
+    if (!PENDING_EMAIL) { location.replace("#acct/login"); return; }
+    crumbs([{text:"CB's Care Guides", href:""}, {text:"Enter code"}]);
+    v.innerHTML = `<form class="form" id="f" novalidate><h2>Check your email</h2>
+      <p>We emailed a 6-digit code to <b>${esc(PENDING_EMAIL)}</b>. Enter it below. (If it isn't there in a minute, check the spam folder.)</p>
+      <label for="cd">Code</label><input type="text" id="cd" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+      <button class="btn" id="go">Log in</button> <a href="#" id="again">Send a new code</a>
+      <p class="msg" id="msg"></p></form>`;
+    $("cd").focus();
+    $("again").onclick = async e => { e.preventDefault(); const j = await api("login", {email:PENDING_EMAIL}); say(j.ok ? (j.note || "A new code is on its way.") : j.error, !j.ok); };
+    $("f").onsubmit = async e => {
+      e.preventDefault();
+      busy(true);
+      try {
+        const j = await api("verify", {email:PENDING_EMAIL, code:$("cd").value});
+        if (!j.ok) return say(j.error, true);
+        tok.set(j.token); ME = j; PENDING_EMAIL = "";
+        location.replace("#");
+      } catch(_) { say("Couldn't reach CB's. Please try again.", true); } finally { busy(false); }
+    };
+    return;
+  }
+  /* login */
+  crumbs([{text:"CB's Care Guides", href:""}, {text:"Login"}]);
+  v.innerHTML = `<form class="form" id="f" novalidate><h2>Login</h2>${LISTS_TEXT}
+    <label for="em">Email address</label><input type="email" id="em" autocomplete="email">
+    <button class="btn" id="go">Email me a login code</button> <a href="#acct/register">New? Register</a>
+    <p class="msg" id="msg"></p></form>`;
+  $("f").onsubmit = async e => {
+    e.preventDefault();
+    const email = $("em").value.trim();
+    if (!email) return say("Please enter your email address.", true);
+    busy(true);
+    try {
+      const j = await api("login", {email});
+      if (!j.ok) return say(j.error + (j.notRegistered ? ` <a href="#acct/register">Register here</a>.` : ""), true);
+      PENDING_EMAIL = email; location.hash = "acct/code";
+    } catch(_) { say("Couldn't reach CB's. Please try again.", true); } finally { busy(false); }
+  };
+}
+function say(html, isErr){ const m = $("msg"); if (m){ m.innerHTML = html; m.className = "msg " + (isErr ? "err" : "ok"); } }
+function busy(on){
+  const b = $("go"); if (!b) return;
+  if (!b.dataset.label) b.dataset.label = b.textContent;
+  b.disabled = on; b.textContent = on ? "Please wait…" : b.dataset.label;
+}
+
+/* Buttons above an open guide */
+function drawAddBar(){
+  const bar = $("addbar");
+  if (!CURRENT) { bar.innerHTML = ""; return; }
+  if (!ME) {
+    const page = SET ? "care-guides-test.html" : "";
+    bar.innerHTML = `<a href="${page}#acct/login" id="addLogin">＋ Add to Your animals</a><a href="${page}#acct/login">＋ Add to Wishlist</a><span class="hint">Log in or register to save guides to your lists</span>`;
+    bar.querySelectorAll("a").forEach(a => a.addEventListener("click", () => closeCard()));
+    return;
+  }
+  bar.innerHTML = ["animals","wishlist"].map(l => {
+    const on = inList(l, CURRENT.url);
+    return `<button data-list="${l}" class="${on ? "on" : ""}">${on ? "✓ In " : "＋ Add to "}${LIST_NAMES[l]}</button>`;
+  }).join("");
+  bar.querySelectorAll("button").forEach(b => b.onclick = async () => {
+    const l = b.dataset.list, on = inList(l, CURRENT.url);
+    b.disabled = true;
+    try {
+      const j = await api(on ? "remove" : "add", {list:l, url:CURRENT.url, name:CURRENT.name});
+      if (j.ok) { ME = j; drawAcctBox(); if (/^#mylist\//.test(location.hash)) renderAccount(); }
+      else alert(j.error);
+    } catch(_) { alert("Couldn't reach CB's. Please try again."); }
+    drawAddBar();
+  });
+}
+
+/* On load: if this device is logged in, fetch the lists */
+async function loadMe(){
+  if (!tok.get() || API_URL.startsWith("PASTE")) return;
+  try { const j = await api("me"); if (j.ok) ME = j; } catch(_) {}
+}
+$("vClose").onclick = closeCard;
+$("viewer").addEventListener("click", e=>{ if (e.target.id==="viewer") closeCard(); });
+document.addEventListener("keydown", e=>{ if (e.key==="Escape") closeCard(); });
+$("q").addEventListener("input", render);
+window.addEventListener("hashchange", ()=>{ $("q").value=""; render(); window.scrollTo(0,0); });
+
+/* ---------- Start ---------- */
+(async ()=>{
+  const [{lists, live}] = await Promise.all([fetchLists(), loadMe()]);
+  build(lists);
+  render();
+  // If GitHub could not be reached, the built-in snapshot is used silently.
+})();
+</script>
+</body>
+</html>
