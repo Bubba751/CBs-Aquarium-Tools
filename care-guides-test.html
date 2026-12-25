@@ -119,6 +119,10 @@
   .form fieldset.tanks .check input{margin-top:0}
   .form .welcome{background:#123a5e;border-radius:10px;padding:10px 12px;margin:6px 0 10px}
   .form .newhere{margin-top:22px;padding-top:14px;border-top:1px solid #243052}
+  .form .alnote{margin:4px 0 0;font-size:13px;min-height:0}
+  .form .alnote:empty{display:none}
+  .form .alnote.ok{color:#5fd08f}.form .alnote.busy{color:#9aa6b8}
+  .form .alnote.warn{color:#ffcf8a;background:#3a2a12;border-radius:8px;padding:8px 10px}
   .form .fixed{margin:2px 0 6px;color:#cfd6e2}
   .acct .editp{font-size:14px;font-weight:700;margin-left:10px}
   .acct .logout{color:#9aa6b8 !important;font-weight:400 !important;font-size:14px}
@@ -696,12 +700,13 @@ function renderAccount(){
     renderAccount.welcome = false;
     v.innerHTML = `<form class="form" id="f" novalidate><h2>Your Profile</h2>${hi}
       <label>Email address</label><p class="fixed">${esc(ME.email)}</p>
-      <label for="al">Alias name <small>(this is the name that will show for your lists)</small></label><input type="text" id="al" maxlength="40" value="${esc(ME.alias)}">
+      <label for="al">Alias name <small>(this is the name that will show for your lists)</small></label><input type="text" id="al" maxlength="40" value="${esc(ME.alias)}"><p class="alnote" id="alnote"></p>
       <label for="ph">Cell phone number <small>(optional)</small></label><input type="tel" id="ph" autocomplete="tel" value="${esc(ME.phone || "")}">
       ${TANKS_HTML(ME.freshwater, ME.saltwater)}
       ${TEXT_OPT(ME.textPromos)}
       <button class="btn" id="go">Save changes</button> <a href="#">Back to Care Guides</a>
       <p class="msg" id="msg"></p></form>`;
+    wireAlias();
     $("f").onsubmit = async e => {
       e.preventDefault();
       const alias = $("al").value.trim();
@@ -709,6 +714,7 @@ function renderAccount(){
       busy(true);
       try {
         const j = await api("profile", {alias, phone:$("ph").value.trim(), textOptIn:$("tx").checked, freshwater:$("fw").checked, saltwater:$("sw").checked});
+        if (j.aliasTaken) { takenAlias(j); return say("Please check your alias above, then tap Save changes again.", true); }
         if (!j.ok) return say(j.error, true);
         ME = j; drawAcctBox(); say("✓ Saved.");
       } catch(_) { say("Couldn't reach CB's. Please try again.", true); } finally { busy(false); }
@@ -720,13 +726,14 @@ function renderAccount(){
     crumbs([{text:"CB's Care Guides", href:""}, {text:"Register"}]);
     v.innerHTML = `<form class="form" id="f" novalidate><h2>Register</h2>${LISTS_TEXT}
       <label for="em">Email address <small>(required)</small></label><input type="email" id="em" autocomplete="email" required>
-      <label for="al">Alias name <small>(this is the name that will show for your lists)</small></label><input type="text" id="al" maxlength="40" autocomplete="nickname">
+      <label for="al">Alias name <small>(this is the name that will show for your lists, and the name you log in with)</small></label><input type="text" id="al" maxlength="40" autocomplete="nickname"><p class="alnote" id="alnote"></p>
       <label for="ph">Cell phone number <small>(optional)</small></label><input type="tel" id="ph" autocomplete="tel">
       ${TANKS_HTML(false, false)}
       <p style="margin-top:14px">Registration of your email address will allow CB's to email you notice of sales promotions.</p>
       ${TEXT_OPT(false)}
       <button class="btn" id="go">Register</button> <a href="#acct/login">Already registered? Log in</a>
       <p class="msg" id="msg"></p></form>`;
+    wireAlias(() => $("em").value.trim());
     $("f").onsubmit = async e => {
       e.preventDefault();
       const email = $("em").value.trim(), alias = $("al").value.trim();
@@ -735,6 +742,7 @@ function renderAccount(){
       busy(true);
       try {
         const j = await api("register", {email, alias, phone:$("ph").value.trim(), textOptIn:$("tx").checked, freshwater:$("fw").checked, saltwater:$("sw").checked});
+        if (j.aliasTaken) { takenAlias(j); return say("Please check your alias above, then tap Register again.", true); }
         if (!j.ok) return say(j.error, true);
         PENDING_EMAIL = email; location.hash = "acct/code";
       } catch(_) { say("Couldn't reach CB's. Please try again.", true); } finally { busy(false); }
@@ -803,6 +811,31 @@ function renderAccount(){
       loggedIn(j);
     } catch(_) { say("Couldn't reach CB's. Please try again.", true); } finally { busy(false); }
   };
+}
+/* Alias box: when the customer leaves it, check that the alias is free.
+   If it's taken, fill in a suggestion with a number on the end (Bubba -> Bubba2) and say so. */
+function wireAlias(getEmail){
+  const inp = $("al"), note = $("alnote");
+  let last = inp.value.trim().toLowerCase();
+  inp.addEventListener("blur", async () => {
+    const a = inp.value.trim();
+    if (!a || a.toLowerCase() === last) return;
+    last = a.toLowerCase();
+    note.className = "alnote busy"; note.textContent = "Checking…";
+    try {
+      const j = await api("aliasCheck", {alias:a, email:getEmail ? getEmail() : ""});
+      if (inp.value.trim().toLowerCase() !== last) return;          // they kept typing
+      if (j.available) { note.className = "alnote ok"; note.textContent = "✓ Available"; }
+      else if (j.suggestion) takenAlias(j);
+      else { note.className = "alnote"; note.textContent = ""; }
+    } catch(_) { note.className = "alnote"; note.textContent = ""; }
+  });
+}
+function takenAlias(j){
+  const inp = $("al"), note = $("alnote");
+  inp.value = j.suggestion;
+  note.className = "alnote warn"; note.textContent = j.error;
+  inp.focus();
 }
 /* After logging in: remember this device, then show the customer's profile */
 function loggedIn(j){
