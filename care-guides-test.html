@@ -117,6 +117,8 @@
   .form fieldset.tanks legend small{font-weight:400;color:#9aa6b8}
   .form fieldset.tanks .check{display:inline-flex;margin-right:22px;font-size:16px;align-items:center}
   .form fieldset.tanks .check input{margin-top:0}
+  .form .welcome{background:#123a5e;border-radius:10px;padding:10px 12px;margin:6px 0 10px}
+  .form .newhere{margin-top:22px;padding-top:14px;border-top:1px solid #243052}
   .form .fixed{margin:2px 0 6px;color:#cfd6e2}
   .acct .editp{font-size:14px;font-weight:700;margin-left:10px}
   .acct .logout{color:#9aa6b8 !important;font-weight:400 !important;font-size:14px}
@@ -568,11 +570,11 @@ document.addEventListener("click", e=>{
    ACCOUNTS AND LISTS (test version)
    Customers register with email + alias (+ optional cell), log in with an
    emailed 6-digit code, and keep two lists of care guides:
-   "animals" (Your animals) and "wishlist" (Wishlist).
+   "animals" (My Livestock) and "wishlist" (Wishlist).
    Data lives in a Google Sheet behind a Google Apps Script web app.
    ===================================================================== */
 const API_URL = "https://script.google.com/macros/s/AKfycbzkCHCl9yYz4gJklndJ7HSfAI4wN4foYeGqkVjHhit935hooY4HISx2yyejSm7hlgAk/exec";
-const LIST_NAMES = {animals:"Your animals", wishlist:"Wishlist"};
+const LIST_NAMES = {animals:"My Livestock", wishlist:"Wishlist"};
 let ME = null;           // {alias, email, lists:{animals:[], wishlist:[]}} when logged in
 let CURRENT = null;      // guide open in the viewer {name, url}
 let PENDING_EMAIL = "";  // email waiting for its code
@@ -618,7 +620,7 @@ function drawAcctBox(){
     if (ME) tok.waters(waters);
     box.innerHTML = `<div class="who"><span><b class="alias">${esc(alias)}</b> <a href="#acct/edit" class="editp">Edit Profile</a></span><a href="#" id="logout" class="logout">Log out</a></div>` +
       waters.map(w => `<div class="water">${WATERS[w]}</div>
-      <div class="lists"><a href="#mylist/animals/${w}">1. Your animals${n("animals", w)}</a><a href="#mylist/wishlist/${w}">2. Wishlist${n("wishlist", w)}</a></div>`).join("");
+      <div class="lists"><a href="#mylist/animals/${w}">1. ${LIST_NAMES.animals}${n("animals", w)}</a><a href="#mylist/wishlist/${w}">2. ${LIST_NAMES.wishlist}${n("wishlist", w)}</a></div>`).join("");
     $("logout").onclick = async e => { e.preventDefault(); try { await api("logout"); } catch(_){} tok.set(""); ME = null; location.hash = ""; render(); };
   }
 }
@@ -689,14 +691,16 @@ function renderAccount(){
   }
   if (which === "edit") {
     if (!ME) { location.replace("#acct/login"); return; }
-    crumbs([{text:"CB's Care Guides", href:""}, {text:"Edit Profile"}]);
-    v.innerHTML = `<form class="form" id="f" novalidate><h2>Edit Profile</h2>
+    crumbs([{text:"CB's Care Guides", href:""}, {text:"Profile"}]);
+    const hi = renderAccount.welcome ? `<p class="welcome">Welcome, <b>${esc(ME.alias)}</b>! You're logged in. Your lists are in the box above.</p>` : "";
+    renderAccount.welcome = false;
+    v.innerHTML = `<form class="form" id="f" novalidate><h2>Your Profile</h2>${hi}
       <label>Email address</label><p class="fixed">${esc(ME.email)}</p>
       <label for="al">Alias name <small>(this is the name that will show for your lists)</small></label><input type="text" id="al" maxlength="40" value="${esc(ME.alias)}">
       <label for="ph">Cell phone number <small>(optional)</small></label><input type="tel" id="ph" autocomplete="tel" value="${esc(ME.phone || "")}">
       ${TANKS_HTML(ME.freshwater, ME.saltwater)}
       ${TEXT_OPT(ME.textPromos)}
-      <button class="btn" id="go">Save changes</button> <a href="#">Cancel</a>
+      <button class="btn" id="go">Save changes</button> <a href="#">Back to Care Guides</a>
       <p class="msg" id="msg"></p></form>`;
     $("f").onsubmit = async e => {
       e.preventDefault();
@@ -753,29 +757,58 @@ function renderAccount(){
       try {
         const j = await api("verify", {email:PENDING_EMAIL, code:$("cd").value});
         if (!j.ok) return say(j.error, true);
-        tok.set(j.token); ME = j; PENDING_EMAIL = "";
-        location.replace("#");
+        loggedIn(j);
       } catch(_) { say("Couldn't reach CB's. Please try again.", true); } finally { busy(false); }
     };
     return;
   }
-  /* login */
+  if (which === "forgot") {
+    crumbs([{text:"CB's Care Guides", href:""}, {text:"Forgot your alias?"}]);
+    v.innerHTML = `<form class="form" id="f" novalidate><h2>Forgot your alias?</h2>
+      <p>Enter the email address you registered with.</p>
+      <label for="em">Email address</label><input type="email" id="em" autocomplete="email">
+      <button class="btn" id="go">Find my account</button> <a href="#acct/login">Back to Login</a>
+      <p class="msg" id="msg"></p></form>`;
+    $("em").focus();
+    $("f").onsubmit = async e => {
+      e.preventDefault();
+      const email = $("em").value.trim();
+      if (!email) return say("Please enter your email address.", true);
+      busy(true);
+      try {
+        const j = await api("emailLogin", {email});
+        if (!j.ok) return say(j.error + (j.notRegistered ? ` <a href="#acct/register">Register here</a>.` : ""), true);
+        loggedIn(j);
+      } catch(_) { say("Couldn't reach CB's. Please try again.", true); } finally { busy(false); }
+    };
+    return;
+  }
+  /* login: alias only */
   crumbs([{text:"CB's Care Guides", href:""}, {text:"Login"}]);
-  v.innerHTML = `<form class="form" id="f" novalidate><h2>Login</h2>${LISTS_TEXT}
-    <label for="em">Email address</label><input type="email" id="em" autocomplete="email">
-    <button class="btn" id="go">Email me a login code</button> <a href="#acct/register">New? Register</a>
-    <p class="msg" id="msg"></p></form>`;
+  v.innerHTML = `<form class="form" id="f" novalidate><h2>Login</h2>
+    <p>Welcome back! Enter your alias name to see your lists.</p>
+    <label for="al">Alias name</label><input type="text" id="al" maxlength="40" autocomplete="nickname">
+    <button class="btn" id="go">Log in</button> <a href="#acct/forgot">Forgot your alias?</a>
+    <p class="msg" id="msg"></p>
+    <p class="newhere">New to CB's lists? <a href="#acct/register">Register</a></p></form>`;
+  $("al").focus();
   $("f").onsubmit = async e => {
     e.preventDefault();
-    const email = $("em").value.trim();
-    if (!email) return say("Please enter your email address.", true);
+    const alias = $("al").value.trim();
+    if (!alias) return say("Please enter your alias name.", true);
     busy(true);
     try {
-      const j = await api("login", {email});
-      if (!j.ok) return say(j.error + (j.notRegistered ? ` <a href="#acct/register">Register here</a>.` : ""), true);
-      PENDING_EMAIL = email; location.hash = "acct/code";
+      const j = await api("aliasLogin", {alias});
+      if (!j.ok) return say(j.error, true);
+      loggedIn(j);
     } catch(_) { say("Couldn't reach CB's. Please try again.", true); } finally { busy(false); }
   };
+}
+/* After logging in: remember this device, then show the customer's profile */
+function loggedIn(j){
+  tok.set(j.token); ME = j; PENDING_EMAIL = "";
+  renderAccount.welcome = true;
+  location.replace("#acct/edit");
 }
 function say(html, isErr){ const m = $("msg"); if (m){ m.innerHTML = html; m.className = "msg " + (isErr ? "err" : "ok"); } }
 function busy(on){
@@ -790,7 +823,7 @@ function drawAddBar(){
   if (!CURRENT) { bar.innerHTML = ""; return; }
   if (!ME) {
     const page = SET ? "care-guides-test.html" : "";
-    bar.innerHTML = `<a href="${page}#acct/login" id="addLogin">＋ Add to Your animals</a><a href="${page}#acct/login">＋ Add to Wishlist</a><span class="hint">Log in or register to save guides to your lists</span>`;
+    bar.innerHTML = `<a href="${page}#acct/login" id="addLogin">＋ Add to My Livestock</a><a href="${page}#acct/login">＋ Add to Wishlist</a><span class="hint">Log in or register to save guides to your lists</span>`;
     bar.querySelectorAll("a").forEach(a => a.addEventListener("click", () => closeCard()));
     return;
   }
