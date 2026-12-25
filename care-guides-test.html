@@ -119,8 +119,7 @@
   .form fieldset.tanks .check input{margin-top:0}
   .form .welcome{background:#123a5e;border-radius:10px;padding:10px 12px;margin:6px 0 10px}
   .form .newhere{margin-top:22px;padding-top:14px;border-top:1px solid #243052}
-  .form .alnote{margin:4px 0 0;font-size:13px;min-height:0}
-  .form .alnote:empty{display:none}
+  .form .alnote{margin:3px 0 0;font-size:13px;line-height:18px;min-height:18px}   /* space kept so the boxes below don't jump */
   .form .alnote.ok{color:#5fd08f}.form .alnote.busy{color:#9aa6b8}
   .form .alnote.warn{color:#ffcf8a;background:#3a2a12;border-radius:8px;padding:8px 10px}
   .form .fixed{margin:2px 0 6px;color:#cfd6e2}
@@ -597,15 +596,11 @@ async function api(action, data){
 /* Each guide belongs to Freshwater or Saltwater, decided by the repo it lives in.
    Saltwater: Saltwater Fish, Saltwater Inverts. Freshwater: everything else (Freshwater Fish/Inverts, Pond Fish, Plants). */
 const WATERS = {freshwater:"Freshwater", saltwater:"Saltwater"};
-const waterOf = url => /\/Saltwater-/i.test(url) ? "saltwater" : "freshwater";
+const SALT_REPOS = CATEGORIES.filter(c => c.slug.startsWith("saltwater")).map(c => c.repo.toLowerCase());   // Saltwater Fish, Saltwater Inverts
+const waterOf = url => { const repo = (String(url).split("/")[3] || "").toLowerCase(); return SALT_REPOS.includes(repo) ? "saltwater" : "freshwater"; };
 const itemsIn = (list, water) => ME ? ME.lists[list].filter(g => waterOf(g.url) === water) : [];
-/* Sections to show: the ones checked in the profile, plus any that already have guides saved.
-   If neither is checked and nothing is saved, show both so the lists can still be reached. */
-function shownWaters(){
-  if (!ME) return ["freshwater","saltwater"];
-  const w = Object.keys(WATERS).filter(k => ME[k] || itemsIn("animals",k).length || itemsIn("wishlist",k).length);
-  return w.length ? w : ["freshwater","saltwater"];
-}
+/* Both sections always show (store's choice), so any guide can be saved. */
+function shownWaters(){ return ["freshwater","saltwater"]; }
 function inList(list, url){ return !!(ME && ME.lists[list].some(g=>g.url===url)); }
 
 /* Box under the heading: login/register links, or the two list links */
@@ -702,7 +697,6 @@ function renderAccount(){
       <label>Email address</label><p class="fixed">${esc(ME.email)}</p>
       <label for="al">Alias name <small>(this is the name that will show for your lists)</small></label><input type="text" id="al" maxlength="40" value="${esc(ME.alias)}"><p class="alnote" id="alnote"></p>
       <label for="ph">Cell phone number <small>(optional)</small></label><input type="tel" id="ph" autocomplete="tel" value="${esc(ME.phone || "")}">
-      ${TANKS_HTML(ME.freshwater, ME.saltwater)}
       ${TEXT_OPT(ME.textPromos)}
       <button class="btn" id="go">Save changes</button> <a href="#">Back to Care Guides</a>
       <p class="msg" id="msg"></p></form>`;
@@ -713,7 +707,7 @@ function renderAccount(){
       if (!alias) return say("Please enter an alias name.", true);
       busy(true);
       try {
-        const j = await api("profile", {alias, phone:$("ph").value.trim(), textOptIn:$("tx").checked, freshwater:$("fw").checked, saltwater:$("sw").checked});
+        const j = await api("profile", {alias, phone:$("ph").value.trim(), textOptIn:$("tx").checked, freshwater:ME.freshwater, saltwater:ME.saltwater}); // keep the Register choices
         if (j.aliasTaken) { takenAlias(j); return say("Please check your alias above, then tap Save changes again.", true); }
         if (!j.ok) return say(j.error, true);
         ME = j; drawAcctBox(); say("✓ Saved.");
