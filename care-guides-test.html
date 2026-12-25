@@ -112,9 +112,18 @@
   .acct a{color:#7fd3e0;font-weight:700}
   .acct .who{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
   .acct .alias{color:#fff;font-size:19px}
+  .form fieldset.tanks{border:0;padding:0;margin:16px 0 4px}
+  .form fieldset.tanks legend{font-weight:700;padding:0;margin-bottom:4px}
+  .form fieldset.tanks legend small{font-weight:400;color:#9aa6b8}
+  .form fieldset.tanks .check{display:inline-flex;margin-right:22px;font-size:16px;align-items:center}
+  .form fieldset.tanks .check input{margin-top:0}
+  .form .fixed{margin:2px 0 6px;color:#cfd6e2}
+  .acct .editp{font-size:14px;font-weight:700;margin-left:10px}
   .acct .logout{color:#9aa6b8 !important;font-weight:400 !important;font-size:14px}
   .acct .lists{display:flex;flex-wrap:wrap;gap:10px 18px;margin:4px 0 0}
   .acct .lists a{font-size:18px}
+  .acct .water{margin:10px 0 0;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#f0a35e}
+  .waterhead{margin:0;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#f0a35e}
   .form{max-width:460px}
   .form h2{margin-bottom:8px}
   .form p{color:#d9dee8;font-size:16px;line-height:1.5;margin:0 0 12px}
@@ -569,7 +578,8 @@ let CURRENT = null;      // guide open in the viewer {name, url}
 let PENDING_EMAIL = "";  // email waiting for its code
 const tok = {
   get(){ try { return localStorage.getItem("cbsListsToken") || ""; } catch(e){ return ""; } },
-  set(t){ try { t ? localStorage.setItem("cbsListsToken", t) : (localStorage.removeItem("cbsListsToken"), localStorage.removeItem("cbsListsAlias")); } catch(e){} },
+  set(t){ try { t ? localStorage.setItem("cbsListsToken", t) : (localStorage.removeItem("cbsListsToken"), localStorage.removeItem("cbsListsAlias"), localStorage.removeItem("cbsListsWaters")); } catch(e){} },
+  waters(w){ try { if (w !== undefined) localStorage.setItem("cbsListsWaters", JSON.stringify(w)); return JSON.parse(localStorage.getItem("cbsListsWaters") || "null"); } catch(e){ return null; } },
   alias(a){ try { if (a !== undefined) localStorage.setItem("cbsListsAlias", a); return localStorage.getItem("cbsListsAlias") || ""; } catch(e){ return ""; } }
 };
 async function api(action, data){
@@ -577,6 +587,18 @@ async function api(action, data){
   const j = await res.json();
   if (j.loggedOut) { tok.set(""); ME = null; drawAcctBox(); }
   return j;
+}
+/* Each guide belongs to Freshwater or Saltwater, decided by the repo it lives in.
+   Saltwater: Saltwater Fish, Saltwater Inverts. Freshwater: everything else (Freshwater Fish/Inverts, Pond Fish, Plants). */
+const WATERS = {freshwater:"Freshwater", saltwater:"Saltwater"};
+const waterOf = url => /\/Saltwater-/i.test(url) ? "saltwater" : "freshwater";
+const itemsIn = (list, water) => ME ? ME.lists[list].filter(g => waterOf(g.url) === water) : [];
+/* Sections to show: the ones checked in the profile, plus any that already have guides saved.
+   If neither is checked and nothing is saved, show both so the lists can still be reached. */
+function shownWaters(){
+  if (!ME) return ["freshwater","saltwater"];
+  const w = Object.keys(WATERS).filter(k => ME[k] || itemsIn("animals",k).length || itemsIn("wishlist",k).length);
+  return w.length ? w : ["freshwater","saltwater"];
 }
 function inList(list, url){ return !!(ME && ME.lists[list].some(g=>g.url===url)); }
 
@@ -591,9 +613,12 @@ function drawAcctBox(){
   } else {
     // Logged in (or a saved login still being checked): show only the alias and the two lists
     const alias = ME ? ME.alias : tok.alias();
-    const n = l => ME ? ` (${ME.lists[l].length})` : "";
-    box.innerHTML = `<div class="who"><b class="alias">${esc(alias)}</b> <a href="#" id="logout" class="logout">Log out</a></div>
-      <div class="lists"><a href="#mylist/animals">1. Your animals${n("animals")}</a><a href="#mylist/wishlist">2. Wishlist${n("wishlist")}</a></div>`;
+    const n = (l, w) => ME ? ` (${itemsIn(l, w).length})` : "";
+    const waters = ME ? shownWaters() : (tok.waters() || ["freshwater","saltwater"]);
+    if (ME) tok.waters(waters);
+    box.innerHTML = `<div class="who"><span><b class="alias">${esc(alias)}</b> <a href="#acct/edit" class="editp">Edit Profile</a></span><a href="#" id="logout" class="logout">Log out</a></div>` +
+      waters.map(w => `<div class="water">${WATERS[w]}</div>
+      <div class="lists"><a href="#mylist/animals/${w}">1. Your animals${n("animals", w)}</a><a href="#mylist/wishlist/${w}">2. Wishlist${n("wishlist", w)}</a></div>`).join("");
     $("logout").onclick = async e => { e.preventDefault(); try { await api("logout"); } catch(_){} tok.set(""); ME = null; location.hash = ""; render(); };
   }
 }
@@ -622,11 +647,16 @@ function wireQty(q){
   inp.addEventListener("change", () => { clearTimeout(timer); save(); });
 }
 
+const TANKS_HTML = (fw, sw) => `<fieldset class="tanks"><legend>My aquarium preference <small>(check all that apply)</small></legend>
+      <label class="check"><input type="checkbox" id="fw"${fw ? " checked" : ""}> <span>Freshwater</span></label>
+      <label class="check"><input type="checkbox" id="sw"${sw ? " checked" : ""}> <span>Saltwater</span></label></fieldset>`;
+const TEXT_OPT = on => `<label class="check"><input type="checkbox" id="tx"${on ? " checked" : ""}> <span>Also text me CB's sales promotions at this cell number. Message and data rates may apply. Reply STOP to opt out at any time. Not required to register.</span></label>`;
+
 const LISTS_TEXT = `<p>Registering your account allows you to create two lists of Care Guides.</p>
   <ol><li>A list of the fish you currently have</li><li>A list of the fish you'd like to have (Wishlist)</li></ol>`;
 
 function renderAccount(){
-  const [kind, which] = location.hash.slice(1).split("/");
+  const [kind, which, wpart] = location.hash.slice(1).split("/");
   const v = $("view");
   if (kind === "mylist") {
     if (!ME && tok.get() && !renderAccount.retried) {   // saved login not loaded yet: load it, then show the list
@@ -636,9 +666,10 @@ function renderAccount(){
     }
     if (!ME) { location.replace("#acct/login"); return; }
     const list = LIST_NAMES[which] ? which : "animals";
-    crumbs([{text:"CB's Care Guides", href:""}, {text:LIST_NAMES[list]}]);
-    const items = ME.lists[list];
-    v.innerHTML = `<p class="alias">${esc(ME.alias)}</p><h2>${LIST_NAMES[list]}</h2>` +
+    const water = WATERS[wpart] ? wpart : "freshwater";
+    crumbs([{text:"CB's Care Guides", href:""}, {text:`${WATERS[water]} · ${LIST_NAMES[list]}`}]);
+    const items = itemsIn(list, water);
+    v.innerHTML = `<p class="alias">${esc(ME.alias)}</p><p class="waterhead">${WATERS[water]}</p><h2>${LIST_NAMES[list]}</h2>` +
       (items.length
         ? `<ul class="mylist">` + items.map(g=>`<li><a class="guide-link" href="${esc(g.url)}" data-name="${esc(g.name)}">${esc(g.name)}</a>`+
           `<span class="qty" data-url="${esc(g.url)}" data-list="${list}"><span class="qlab">Qty</span>`+
@@ -646,7 +677,7 @@ function renderAccount(){
           `<input type="number" inputmode="numeric" min="1" max="99" value="${g.qty || 1}" aria-label="Quantity of ${esc(g.name)}">`+
           `<button type="button" class="qbtn" data-step="1" aria-label="More">+</button><span class="qstat"></span></span>`+
           `<button class="rm" data-remove="${esc(g.url)}" data-list="${list}">Remove</button></li>`).join("") + `</ul>`
-        : `<p class="empty">Nothing here yet. Open any care guide and tap “Add to ${LIST_NAMES[list]}”.</p>`) +
+        : `<p class="empty">Nothing here yet. Open any ${WATERS[water].toLowerCase()} care guide and tap “Add to ${LIST_NAMES[list]}”.</p>`) +
       `<p><a class="btn ghost" href="#">Return to CB's Care Guides</a></p>`;
     v.querySelectorAll(".qty").forEach(wireQty);
     v.querySelectorAll("[data-remove]").forEach(b => b.onclick = async () => {
@@ -656,6 +687,30 @@ function renderAccount(){
     });
     return;
   }
+  if (which === "edit") {
+    if (!ME) { location.replace("#acct/login"); return; }
+    crumbs([{text:"CB's Care Guides", href:""}, {text:"Edit Profile"}]);
+    v.innerHTML = `<form class="form" id="f" novalidate><h2>Edit Profile</h2>
+      <label>Email address</label><p class="fixed">${esc(ME.email)}</p>
+      <label for="al">Alias name <small>(this is the name that will show for your lists)</small></label><input type="text" id="al" maxlength="40" value="${esc(ME.alias)}">
+      <label for="ph">Cell phone number <small>(optional)</small></label><input type="tel" id="ph" autocomplete="tel" value="${esc(ME.phone || "")}">
+      ${TANKS_HTML(ME.freshwater, ME.saltwater)}
+      ${TEXT_OPT(ME.textPromos)}
+      <button class="btn" id="go">Save changes</button> <a href="#">Cancel</a>
+      <p class="msg" id="msg"></p></form>`;
+    $("f").onsubmit = async e => {
+      e.preventDefault();
+      const alias = $("al").value.trim();
+      if (!alias) return say("Please enter an alias name.", true);
+      busy(true);
+      try {
+        const j = await api("profile", {alias, phone:$("ph").value.trim(), textOptIn:$("tx").checked, freshwater:$("fw").checked, saltwater:$("sw").checked});
+        if (!j.ok) return say(j.error, true);
+        ME = j; drawAcctBox(); say("✓ Saved.");
+      } catch(_) { say("Couldn't reach CB's. Please try again.", true); } finally { busy(false); }
+    };
+    return;
+  }
   if (ME && which !== "code") { location.replace("#"); return; }
   if (which === "register") {
     crumbs([{text:"CB's Care Guides", href:""}, {text:"Register"}]);
@@ -663,8 +718,9 @@ function renderAccount(){
       <label for="em">Email address <small>(required)</small></label><input type="email" id="em" autocomplete="email" required>
       <label for="al">Alias name <small>(this is the name that will show for your lists)</small></label><input type="text" id="al" maxlength="40" autocomplete="nickname">
       <label for="ph">Cell phone number <small>(optional)</small></label><input type="tel" id="ph" autocomplete="tel">
+      ${TANKS_HTML(false, false)}
       <p style="margin-top:14px">Registration of your email address will allow CB's to email you notice of sales promotions.</p>
-      <label class="check"><input type="checkbox" id="tx"> <span>Also text me CB's sales promotions at this cell number. Message and data rates may apply. Reply STOP to opt out at any time. Not required to register.</span></label>
+      ${TEXT_OPT(false)}
       <button class="btn" id="go">Register</button> <a href="#acct/login">Already registered? Log in</a>
       <p class="msg" id="msg"></p></form>`;
     $("f").onsubmit = async e => {
@@ -674,7 +730,7 @@ function renderAccount(){
       if (!alias) return say("Please enter an alias name.", true);
       busy(true);
       try {
-        const j = await api("register", {email, alias, phone:$("ph").value.trim(), textOptIn:$("tx").checked});
+        const j = await api("register", {email, alias, phone:$("ph").value.trim(), textOptIn:$("tx").checked, freshwater:$("fw").checked, saltwater:$("sw").checked});
         if (!j.ok) return say(j.error, true);
         PENDING_EMAIL = email; location.hash = "acct/code";
       } catch(_) { say("Couldn't reach CB's. Please try again.", true); } finally { busy(false); }
@@ -741,7 +797,7 @@ function drawAddBar(){
   bar.innerHTML = ["animals","wishlist"].map(l => {
     const on = inList(l, CURRENT.url);
     return `<button data-list="${l}" class="${on ? "on" : ""}">${on ? "✓ In " : "＋ Add to "}${LIST_NAMES[l]}</button>`;
-  }).join("");
+  }).join("") + `<span class="hint">Saves to your ${WATERS[waterOf(CURRENT.url)]} lists</span>`;
   bar.querySelectorAll("button").forEach(b => b.onclick = async () => {
     const l = b.dataset.list, on = inList(l, CURRENT.url), g = CURRENT;
     // Show right away that it's working, and block repeat clicks until the save finishes
