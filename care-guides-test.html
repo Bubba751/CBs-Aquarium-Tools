@@ -134,6 +134,15 @@
   .mylist li{display:flex;align-items:center;gap:10px;background:var(--tile);border:1px solid #bfe3ec;border-radius:12px;padding:10px 12px}
   .mylist a{flex:1;color:#1b2733;font-weight:700;text-decoration:none;font-size:16px}
   .mylist a:hover{text-decoration:underline}
+  .mylist .qty{display:flex;align-items:center;gap:4px;flex-shrink:0;position:relative}
+  .mylist .qlab{font-size:13px;font-weight:700;color:#5d6b78;margin-right:2px}
+  .mylist .qty input{width:42px;height:32px;text-align:center;font:inherit;font-size:16px;font-weight:700;color:#1b2733;border:1px solid #c9dbe6;border-radius:8px;-moz-appearance:textfield}
+  .mylist .qty input::-webkit-outer-spin-button,.mylist .qty input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .mylist .qbtn{width:32px;height:32px;padding:0 !important;font-size:18px !important;line-height:1;color:#1b2733 !important}
+  .mylist .qstat{position:absolute;top:100%;right:0;font-size:11px;font-weight:700;white-space:nowrap;margin-top:1px}
+  .mylist .qstat.busy{color:#e8742a}.mylist .qstat.ok{color:#1f8f5a}.mylist .qstat.err{color:#c0392b}
+  .mylist li{padding-bottom:16px !important}
+  @media (max-width:520px){ .mylist li{flex-wrap:wrap} .mylist a{flex-basis:100%} .mylist .qty{margin-left:auto} }
   .mylist button{font:inherit;font-size:13px;font-weight:700;color:#5d6b78;background:#fff;border:1px solid #c9dbe6;border-radius:8px;padding:5px 9px;cursor:pointer}
   body.acctview main .search{display:none}
   .form a{color:#7fd3e0;font-weight:700}
@@ -589,6 +598,30 @@ function drawAcctBox(){
   }
 }
 
+/* Quantity box on a list row: − [n] +, saved about a second after the last change */
+function wireQty(q){
+  const inp = q.querySelector("input"), stat = q.querySelector(".qstat");
+  let timer = null, saved = Number(inp.value);
+  const clamp = n => Math.min(99, Math.max(1, Math.round(Number(n) || 1)));
+  const show = (txt, cls) => { stat.textContent = txt; stat.className = "qstat " + (cls || ""); };
+  async function save(){
+    const n = clamp(inp.value); inp.value = n;
+    if (n === saved) { show(""); return; }
+    show("Saving…", "busy");
+    try {
+      const j = await api("qty", {list:q.dataset.list, url:q.dataset.url, qty:n});
+      if (j.ok) {
+        ME = j; saved = n;
+        if (clamp(inp.value) === n) { show("✓ Saved", "ok"); setTimeout(() => { if (stat.textContent === "✓ Saved") show(""); }, 1800); }
+      } else { show("Not saved", "err"); alert(j.error); }
+    } catch(_) { show("Not saved", "err"); alert("Couldn't reach CB's. Please try again."); }
+  }
+  const later = () => { clearTimeout(timer); show("…", "busy"); timer = setTimeout(save, 900); };
+  q.querySelectorAll(".qbtn").forEach(b => b.onclick = () => { inp.value = clamp(Number(inp.value) + Number(b.dataset.step)); later(); });
+  inp.addEventListener("input", () => { if (inp.value !== "") later(); });
+  inp.addEventListener("change", () => { clearTimeout(timer); save(); });
+}
+
 const LISTS_TEXT = `<p>Registering your account allows you to create two lists of Care Guides.</p>
   <ol><li>A list of the fish you currently have</li><li>A list of the fish you'd like to have (Wishlist)</li></ol>`;
 
@@ -596,15 +629,26 @@ function renderAccount(){
   const [kind, which] = location.hash.slice(1).split("/");
   const v = $("view");
   if (kind === "mylist") {
+    if (!ME && tok.get() && !renderAccount.retried) {   // saved login not loaded yet: load it, then show the list
+      renderAccount.retried = true; v.innerHTML = `<p class="empty">Loading your list…</p>`;
+      loadMe().then(() => { if (/^#mylist\//.test(location.hash)) { drawAcctBox(); renderAccount(); } renderAccount.retried = false; });
+      return;
+    }
     if (!ME) { location.replace("#acct/login"); return; }
     const list = LIST_NAMES[which] ? which : "animals";
     crumbs([{text:"CB's Care Guides", href:""}, {text:LIST_NAMES[list]}]);
     const items = ME.lists[list];
     v.innerHTML = `<p class="alias">${esc(ME.alias)}</p><h2>${LIST_NAMES[list]}</h2>` +
       (items.length
-        ? `<ul class="mylist">` + items.map(g=>`<li><a class="guide-link" href="${esc(g.url)}" data-name="${esc(g.name)}">${esc(g.name)}</a><button data-remove="${esc(g.url)}" data-list="${list}">Remove</button></li>`).join("") + `</ul>`
+        ? `<ul class="mylist">` + items.map(g=>`<li><a class="guide-link" href="${esc(g.url)}" data-name="${esc(g.name)}">${esc(g.name)}</a>`+
+          `<span class="qty" data-url="${esc(g.url)}" data-list="${list}"><span class="qlab">Qty</span>`+
+          `<button type="button" class="qbtn" data-step="-1" aria-label="Fewer">−</button>`+
+          `<input type="number" inputmode="numeric" min="1" max="99" value="${g.qty || 1}" aria-label="Quantity of ${esc(g.name)}">`+
+          `<button type="button" class="qbtn" data-step="1" aria-label="More">+</button><span class="qstat"></span></span>`+
+          `<button class="rm" data-remove="${esc(g.url)}" data-list="${list}">Remove</button></li>`).join("") + `</ul>`
         : `<p class="empty">Nothing here yet. Open any care guide and tap “Add to ${LIST_NAMES[list]}”.</p>`) +
       `<p><a class="btn ghost" href="#">Return to CB's Care Guides</a></p>`;
+    v.querySelectorAll(".qty").forEach(wireQty);
     v.querySelectorAll("[data-remove]").forEach(b => b.onclick = async () => {
       b.disabled = true;
       const j = await api("remove", {list:b.dataset.list, url:b.dataset.remove});
