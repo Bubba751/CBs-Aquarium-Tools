@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Coral photo review — CB's Tropical Aquarium</title>
+<style>
+  :root{--bg:#0b1020;--card:#141b31;--ink:#e9eef7;--dim:#9aa6b8;--acc:#f07a2a;--ok:#1f8f5a;--line:#243052}
+  *{box-sizing:border-box;min-width:0}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,Segoe UI,Roboto,Arial,sans-serif}
+  header{position:sticky;top:0;z-index:5;background:#0b1020ee;backdrop-filter:blur(6px);border-bottom:1px solid var(--line);padding:10px 14px}
+  header h1{font-size:20px;margin:0}
+  header p{margin:2px 0 0;color:var(--dim);font-size:14px}
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+  button,.btn{font:inherit;font-weight:700;border:0;border-radius:999px;padding:9px 16px;cursor:pointer;background:var(--acc);color:#fff}
+  button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+  #count{font-weight:700}
+  main{max-width:1240px;margin:0 auto;padding:12px 14px 60px}
+  section{background:var(--card);border-radius:14px;padding:12px;margin:14px 0}
+  section h2{font-size:19px;margin:0}
+  section .sci{color:var(--dim);font-style:italic;font-size:14px;margin:0 0 8px}
+  section .status{color:var(--dim);font-size:14px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+  figure{margin:0;background:#0e1428;border:2px solid transparent;border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+  figure.keep{border-color:var(--ok)}
+  figure img{width:100%;aspect-ratio:4/3;object-fit:cover;background:#1a2340;display:block}
+  figcaption{padding:8px;font-size:13px;color:var(--dim);flex:1}
+  figcaption b{color:var(--ink);font-weight:600}
+  figcaption a{color:#7cc4ff}
+  .pick{display:flex;align-items:center;gap:8px;padding:8px;border-top:1px solid var(--line);font-weight:700;cursor:pointer}
+  .pick input{width:22px;height:22px}
+  #out{width:100%;min-height:140px;margin-top:8px;font:13px/1.4 ui-monospace,Menlo,monospace;background:#0e1428;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;display:none}
+  .note{color:var(--dim);font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Coral photo review</h1>
+  <p>Free-license photos from Wikimedia Commons (CC0, CC BY, CC BY-SA, public domain). Tap a photo to see it full size. Check <b>Keep</b> under the ones you like.</p>
+  <div class="bar">
+    <span id="count">0 kept</span>
+    <button id="copy">Copy my picks</button>
+    <button class="ghost" id="clear">Clear all picks</button>
+  </div>
+  <textarea id="out" readonly></textarea>
+</header>
+<main id="list"><p class="note">Loading photos…</p></main>
+<script>
+{
+const CORALS = [["Hammer Coral","Fimbriaphyllia ancora","Euphyllia ancora"],["Torch Coral","Euphyllia glabrescens"],["Frogspawn Coral","Fimbriaphyllia divisa","Euphyllia divisa"],["Duncan Coral","Duncanopsammia axifuga"],["Candy Cane Coral (Trumpet)","Caulastrea furcata"],["Acan","Micromussa lordhowensis","Acanthastrea lordhowensis"],["Blastomussa","Blastomussa wellsi","Blastomussa"],["Favia (Moon Coral)","Dipsastraea","Favia"],["Favites (Moon Coral)","Favites"],["Goniastrea (Honeycomb)","Goniastrea"],["Open Brain Coral","Trachyphyllia geoffroyi"],["Wellsophyllia (Brain)","Trachyphyllia radiata","Wellsophyllia"],["Lobo (Lobophyllia)","Lobophyllia hemprichii","Lobophyllia"],["Symphyllia (Brain)","Symphyllia"],["Scolymia (Scoly)","Scolymia","Homophyllia"],["Chalice (Echinophyllia)","Echinophyllia"],["Chalice (Mycedium)","Mycedium"],["Chalice (Oxypora)","Oxypora"],["Bubble Coral","Plerogyra sinuosa"],["Elegance Coral","Catalaphyllia jardinei"],["Plate Coral","Fungia"],["Fox Coral","Nemenzophyllia turbida"],["Pagoda / Cup Coral","Turbinaria"],["Galaxea (Galaxy Coral)","Galaxea fascicularis"],["Cyphastrea","Cyphastrea"],["Goniopora (Flowerpot)","Goniopora"],["Alveopora","Alveopora"],["Sun Coral","Tubastraea"],["Zoanthids","Zoanthus"],["Palythoa","Palythoa"],["Mushroom (Discosoma)","Discosoma"],["Hairy Mushroom (Rhodactis)","Rhodactis"],["Ricordea florida","Ricordea florida"],["Ricordea yuma","Ricordea yuma"],["Green Star Polyps (GSP)","Briareum violaceum","Pachyclavularia"],["Clove Polyps","Clavularia"],["Pipe Organ Coral","Tubipora musica"],["Toadstool Leather","Sarcophyton"],["Finger Leather","Sinularia"],["Colt Coral","Klyxum","Cladiella"],["Cabbage Leather","Sinularia brassica"],["Devil's Hand Leather","Lobophytum"],["Kenya Tree","Capnella"],["Nephthea","Nephthea"],["Pulsing Xenia","Xenia"],["Anthelia (Waving Hand)","Anthelia"],["Sea Rod (Gorgonian)","Eunicea","Plexaura"],["Sea Plume (Gorgonian)","Antillogorgia","Pseudopterogorgia"]];
+const PER = 6;                       // photos shown per coral
+const KEY = "cbsCoralPicks";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const plain = html => { const d = document.createElement("div"); d.innerHTML = html || ""; return d.textContent.replace(/\s+/g," ").trim(); };
+let picks = {};
+try { picks = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch(e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(picks)); } catch(e) {} $("count").textContent = Object.keys(picks).length + " kept"; };
+const freeOK = lic => /^(cc0|public domain|pd|cc by(-sa)? [0-9.]+|cc by(-sa)?$)/i.test(lic) && !/nc|nd/i.test(lic);
+
+async function search(term){
+  const u = "https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=20" +
+            "&gsrsearch=" + encodeURIComponent(term + " filetype:bitmap") +
+            "&prop=imageinfo&iiprop=url|size|extmetadata&iiurlwidth=420&iiextmetadatafilter=LicenseShortName|Artist|ImageDescription";
+  const j = await fetch(u).then(r => r.json());
+  return Object.values((j.query && j.query.pages) || {}).sort((a,b) => a.index - b.index).map(p => {
+    const ii = (p.imageinfo || [])[0] || {}, m = ii.extmetadata || {};
+    return { title: p.title.replace(/^File:/, ""), thumb: ii.thumburl, full: ii.url, page: ii.descriptionurl, w: ii.width, h: ii.height,
+             lic: plain(m.LicenseShortName && m.LicenseShortName.value), by: plain(m.Artist && m.Artist.value).slice(0, 80) };
+  }).filter(x => x.thumb && x.w >= 800 && freeOK(x.lic));
+}
+
+function card(coral, x){
+  const id = coral + "||" + x.title, kept = !!picks[id];
+  return `<figure class="${kept ? "keep" : ""}" data-id="${esc(id)}">
+    <a href="${esc(x.full)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(x.thumb)}" alt="${esc(coral)}"></a>
+    <figcaption><b>${esc(x.lic)}</b> · ${esc(x.by || "unknown photographer")}<br>${x.w}×${x.h} · <a href="${esc(x.page)}" target="_blank" rel="noopener">source page</a></figcaption>
+    <label class="pick"><input type="checkbox"${kept ? " checked" : ""}> Keep</label></figure>`;
+}
+
+async function loadCoral(sec, [name, ...terms]){
+  try {
+    const seen = new Set(), all = [];
+    for (const t of terms) for (const x of await search(t)) if (!seen.has(x.title)) { seen.add(x.title); all.push(x); }
+    const shown = all.slice(0, PER);
+    sec.querySelector(".status").textContent = shown.length ? `${shown.length} photo${shown.length > 1 ? "s" : ""} found` : "No free photos found";
+    sec.querySelector(".grid").innerHTML = shown.map(x => card(name, x)).join("");
+    sec.querySelectorAll("figure").forEach(f => {
+      const x = shown.find(s => name + "||" + s.title === f.dataset.id);
+      f.querySelector("input").onchange = e => {
+        if (e.target.checked) picks[f.dataset.id] = {coral:name, file:x.title, license:x.lic, by:x.by, page:x.page, full:x.full};
+        else delete picks[f.dataset.id];
+        f.classList.toggle("keep", e.target.checked); save();
+      };
+    });
+  } catch(e) { sec.querySelector(".status").textContent = "Couldn't load photos. Reload the page to try again."; }
+}
+
+$("list").innerHTML = CORALS.map(([n, s]) => `<section><h2>${esc(n)}</h2><p class="sci">${esc(s)}</p><p class="status">Loading…</p><div class="grid"></div></section>`).join("");
+const secs = [...document.querySelectorAll("section")];
+(async () => { for (let i = 0; i < CORALS.length; i += 4) await Promise.all(CORALS.slice(i, i + 4).map((c, k) => loadCoral(secs[i + k], c))); })();
+save();
+
+$("copy").onclick = async () => {
+  const lines = Object.values(picks).map(p => [p.coral, p.file, p.license, p.by, p.page].join(" | "));
+  const text = lines.length ? "Coral photo picks\n" + lines.join("\n") : "No photos kept yet.";
+  const out = $("out"); out.style.display = "block"; out.value = text;
+  try { await navigator.clipboard.writeText(text); $("copy").textContent = "Copied ✓"; setTimeout(() => $("copy").textContent = "Copy my picks", 1800); }
+  catch(e) { out.select(); }
+};
+$("clear").onclick = () => {
+  if (!Object.keys(picks).length) return;
+  picks = {}; save();
+  document.querySelectorAll("figure").forEach(f => { f.classList.remove("keep"); f.querySelector("input").checked = false; });
+};
+}
+</script>
+</body>
+</html>
