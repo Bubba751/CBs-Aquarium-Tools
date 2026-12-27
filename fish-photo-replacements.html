@@ -47,6 +47,8 @@
   <div class="bar">
     <span id="count">0 kept</span>
     <button id="copy">Copy my picks</button>
+    <button id="zip">Download my picks (ZIP)</button>
+    <span id="zipmsg" class="note"></span>
     <button class="ghost" id="clear">Clear all picks</button>
   </div>
   <textarea id="out" readonly></textarea>
@@ -141,6 +143,84 @@ $("copy").onclick = async () => {
   try { await navigator.clipboard.writeText(text); $("copy").textContent = "Copied ✓"; setTimeout(() => $("copy").textContent = "Copy my picks", 1800); }
   catch(e) { out.select(); }
 };
+
+// ---------- ZIP download ----------
+const FILES = {"Angel Annularis (Large and Medium)": ["Angel Annularis (Large)", "Angel Annularis (Medium)"], "Angel Coral Beauty (Large and Medium)": ["Angel Coral Beauty (Large)", "Angel Coral Beauty (Medium)", "Angel Coral Beauty (Small)"], "Angel Eibli": ["Angel Eibli"], "Angel Flameback (Large and Medium)": ["Angel Flameback (Large)", "Angel Flameback (Medium)", "Angel Flameback"], "Angel Passer": ["Angel Passer"], "Angel Poma": ["Angel Poma"], "Angel Potters": ["Angel Potters"], "Blenny Pearly": ["Blenny Pearly"], "Butterfly Longnose and Yellow Longnose": ["Butterfly Longnose", "Butterfly Yellow Longnose"], "Butterfly Pakistani": ["Butterfly Pakistani"], "Butterfly Pearlscale": ["Butterfly Pearlscale"], "Butterfly Raflessi": ["Butterfly Raflessi"], "Cardinal Banghai": ["Cardinal Banghai"], "Clown DaVinci": ["Clown DaVinci"], "Clown Picasso": ["Clown Picasso"], "Clown Snowflake": ["Clown Snowflake"], "Betta Halfmoon (Male)": ["Betta Halfmoon (Male)"], "Angel Emperor Juvenile": ["Angel Emperor Juvenile (Medium)"], "Angel Yellow (Large and Medium)": ["Angel Yellow (Large)", "Angel Yellow (Medium)", "Angel Yellow"], "Basslet Harlequin": ["Basslet Harlequin"], "Clown False Percula (Ocellaris)": ["Clown False Percula (Ocellaris)"]};
+const MAXPX = 1200;
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function makeZip(entries){            // [{name, data:Uint8Array}] -> Blob (stored, no compression)
+  const enc = new TextEncoder(), parts = [], central = []; let off = 0;
+  const now = new Date(), dt = ((now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1)), dd = (((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate());
+  for (const e of entries) {
+    const nm = enc.encode(e.name), crc = crc32(e.data), sz = e.data.length;
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+    h.setUint16(10, dt, true); h.setUint16(12, dd, true); h.setUint32(14, crc, true); h.setUint32(18, sz, true); h.setUint32(22, sz, true);
+    h.setUint16(26, nm.length, true); h.setUint16(28, 0, true);
+    parts.push(h, nm, e.data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true);
+    c.setUint16(12, dt, true); c.setUint16(14, dd, true); c.setUint32(16, crc, true); c.setUint32(20, sz, true); c.setUint32(24, sz, true);
+    c.setUint16(28, nm.length, true); c.setUint32(42, off, true);
+    central.push(c, nm);
+    off += 30 + nm.length + sz;
+  }
+  const csize = central.reduce((s, x) => s + (x.byteLength ?? x.length), 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, entries.length, true); end.setUint16(10, entries.length, true);
+  end.setUint32(12, csize, true); end.setUint32(16, off, true);
+  return new Blob([...parts, ...central, end], {type: "application/zip"});
+}
+async function sourceUrl(p){
+  if (p.source === "iNaturalist") return p.full.replace("/original.", "/large.");
+  const u = "https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url&iiurlwidth=" + MAXPX + "&titles=" + encodeURIComponent("File:" + p.file);
+  const j = await fetch(u).then(r => r.json());
+  const ii = ((Object.values(j.query.pages)[0] || {}).imageinfo || [])[0] || {};
+  return ii.thumburl || ii.url;
+}
+async function toJpeg(url){
+  const blob = await fetch(url).then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.blob(); });
+  const bmp = await createImageBitmap(blob);
+  const k = Math.min(1, MAXPX / Math.max(bmp.width, bmp.height));
+  const cv = document.createElement("canvas"); cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
+  const g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(bmp, 0, 0, cv.width, cv.height);
+  const out = await new Promise(res => cv.toBlob(res, "image/jpeg", 0.9));
+  return new Uint8Array(await out.arrayBuffer());
+}
+async function buildZip(progress = () => {}){
+  const byFish = {};
+  for (const p of Object.values(picks)) (byFish[p.fish] = byFish[p.fish] || []).push(p);
+  const entries = [], credits = [], failed = [];
+  let i = 0; const total = Object.values(byFish).reduce((s, l) => s + l.length, 0);
+  for (const [fish, list] of Object.entries(byFish)) {
+    const names = FILES[fish] || [fish];
+    for (let n = 0; n < list.length; n++) {
+      const p = list[n]; progress(++i, total);
+      try {
+        const data = await toJpeg(await sourceUrl(p));
+        const fnames = n === 0 ? names : [names[0] + " (option " + (n + 1) + ")"];
+        for (const f of fnames) { entries.push({name: f + ".jpg", data}); credits.push(`${f}.jpg\n  Photo: ${p.by || "unknown photographer"}, ${p.license}, via ${p.source}\n  Source: ${p.page}\n`); }
+      } catch(e) { failed.push(fish); }
+    }
+  }
+  const head = "CB's Tropical Aquarium: replacement care guide photos\nEach photo is free to use under the license shown. CC BY and CC BY-SA require a credit line with the photographer's name and the license.\n\n";
+  entries.push({name: "PHOTO CREDITS.txt", data: new TextEncoder().encode(head + credits.join("\n") + (failed.length ? "\nCould not download: " + failed.join(", ") + "\n" : ""))});
+  return {blob: makeZip(entries), count: entries.length - 1, failed};
+}
+window.cbsBuildZip = buildZip;
+$("zip").onclick = async () => {
+  if (!Object.keys(picks).length) { $("zipmsg").textContent = "Keep at least one photo first."; return; }
+  const btn = $("zip"); btn.disabled = true;
+  try {
+    const {blob, count, failed} = await buildZip((i, n) => $("zipmsg").textContent = `Getting photo ${i} of ${n}…`);
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "CBs replacement photos.zip";
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+    $("zipmsg").textContent = `ZIP ready: ${count} photos` + (failed.length ? `. Couldn't get: ${failed.join(", ")}` : "");
+  } catch(e) { $("zipmsg").textContent = "Something went wrong. Reload the page and try again."; }
+  btn.disabled = false;
+};
+
 $("clear").onclick = () => {
   if (!Object.keys(picks).length) return;
   picks = {}; save();
