@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v2026-12-27-a: care cards show a photo credit line when the photo is listed in photo-credits.csv (CBs-Aquarium-Tools repo) -->
 <!-- CBs-Aquarium-Tools.html — version 2026-08-31-e — sale queue no longer auto-clears on direct-print "success"; cashier must confirm the label actually printed (or retry) before it's dismissed, since Browser Print can report success even when a sleeping printer silently drops the job -->
 <html lang="en">
 <head>
@@ -142,7 +143,7 @@
 <div class="topbar">
   <h1>CB's Aquarium Tools</h1>
   <div class="sub">CB's Tropical Aquarium — labels &amp; care cards, one shared database</div>
-  <div class="sub" style="opacity:0.7; font-size:0.75rem;">v2026-12-17-a</div>
+  <div class="sub" style="opacity:0.7; font-size:0.75rem;">v2026-12-27-a</div>
 </div>
 
 <div class="app-switcher">
@@ -697,6 +698,7 @@ document.getElementById('cgBatchDataFileInput').addEventListener('change', (e) =
 
 const lpLeftListEl_dragTarget = () => document.getElementById('lpLeftList');
 document.addEventListener('DOMContentLoaded', () => {
+  loadPhotoCredits();
   try {
     loadCsvFromGithub(currentDb, lpShowStatus, false).then(ok => {
       if (ok) {
@@ -1470,6 +1472,50 @@ const GITHUB_OWNER = 'bubba751';
 // down to a single regular space, and trims the ends. Prevents invisible-whitespace
 // mismatches between a saved item name and its matching GitHub filename - these look
 // identical on screen but silently break URL matching.
+// ===== Photo credits =====
+// photo-credits.csv in the CBs-Aquarium-Tools repo lists photos that need a credit line
+// (Category, Image File, Photographer, License, License URL, Source, Source URL, Note).
+// Matched to a card by the image file name (= the fish name) and the category.
+let PHOTO_CREDITS = {};
+let photoCreditsLoaded = false;
+async function loadPhotoCredits() {
+  try {
+    const url = 'https://raw.githubusercontent.com/' + GITHUB_OWNER + '/CBs-Aquarium-Tools/main/photo-credits.csv?t=' + Date.now();
+    const resp = await fetch(url, { cache: 'no-store' });
+    if (!resp.ok) return false;
+    const rows = parseCSV(await resp.text());
+    if (!rows.length) return false;
+    const head = rows[0].map(h => h.trim().toLowerCase());
+    const col = name => head.indexOf(name);
+    const map = {};
+    rows.slice(1).forEach(r => {
+      const get = name => { const i = col(name); return i >= 0 ? (r[i] || '').trim() : ''; };
+      const file = get('image file'); if (!file) return;
+      const key = normalizeName(file.replace(/\.(jpe?g|png|webp)$/i, '')).toLowerCase();
+      const entry = { category: get('category'), by: get('photographer'), license: get('license'), licenseUrl: get('license url'),
+                      source: get('source'), sourceUrl: get('source url'), note: get('note') };
+      (map[key] = map[key] || []).push(entry);
+    });
+    PHOTO_CREDITS = map; photoCreditsLoaded = true;
+    return true;
+  } catch (e) { return false; }
+}
+function photoCreditFor(fishName) {
+  const list = PHOTO_CREDITS[normalizeName(fishName).toLowerCase()];
+  if (!list) return null;
+  const label = (CONFIGS[currentDb] || {}).label || '';
+  return list.find(c => c.category && c.category.toLowerCase() === label.toLowerCase()) || list.find(c => !c.category) || null;
+}
+function photoCreditHTML(fishName) {
+  const c = photoCreditFor(fishName);
+  if (!c) return '';
+  const link = (url, text) => url ? '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener">' + escapeHtml(text) + '</a>' : escapeHtml(text);
+  const parts = ['Photo: ' + link(c.sourceUrl, c.by || 'unknown photographer')];
+  if (c.license) parts.push(link(c.licenseUrl, c.license));
+  if (c.source) parts.push(escapeHtml(c.source) + (c.note ? ' (' + escapeHtml(c.note) + ')' : ''));
+  return '<div class="image-credit">' + parts.join(' \u00b7 ') + '</div>';
+}
+
 function normalizeName(str) {
   return (str || '').replace(/\s+/g, ' ').trim();
 }
@@ -1649,6 +1695,7 @@ function buildCardHTML(fishName, fields, imageBase64, color) {
 
   const sciName = fields['Scientific Name'] || '';
   const imageBlock = imageBase64 ? '<img src="' + imageBase64 + '" alt="' + escapeHtml(fishName) + '">' : '';
+  const creditBlock = imageBase64 ? photoCreditHTML(fishName) : '';
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -1666,6 +1713,8 @@ function buildCardHTML(fishName, fields, imageBase64, color) {
   .fish-image-container { width: 100%; background: #f0f0eb; }
   .fish-image-container img { width: 100%; height: auto; display: block; }
   .image-footnote { font-size: 0.6rem; color: #999; font-style: italic; text-align: center; padding: 0.3rem 0.5rem; background: #f8f8f5; line-height: 1.3; }
+  .image-credit { font-size: 0.6rem; color: #888; text-align: center; padding: 0 0.5rem 0.35rem; background: #f8f8f5; line-height: 1.3; word-break: break-word; }
+  .image-credit a { color: #888; text-decoration: underline; }
   .card-body { padding: 0.875rem 0.875rem 0; }
   .tile-grid { display: grid; gap: 0.4rem; margin-bottom: 0.4rem; }
   .tile { background: #f8f8f5; border-radius: 8px; padding: 0.5rem 0.6rem; }
@@ -1688,6 +1737,7 @@ function buildCardHTML(fishName, fields, imageBase64, color) {
   <div class="fish-image-container">
     ${imageBlock}
     <div class="image-footnote">Image is for illustrative purposes only and may not represent all individuals of this species.</div>
+    ${creditBlock}
   </div>
   ${containersHtml}
   <div class="card-footer">\u00a9CB's Tropical Aquarium</div>
