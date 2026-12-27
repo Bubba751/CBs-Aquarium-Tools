@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Replacement photo review — CB's Tropical Aquarium</title>
+<style>
+  :root{--bg:#0b1020;--card:#141b31;--ink:#e9eef7;--dim:#9aa6b8;--acc:#f07a2a;--ok:#1f8f5a;--line:#243052}
+  *{box-sizing:border-box;min-width:0}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,Segoe UI,Roboto,Arial,sans-serif}
+  header{position:sticky;top:0;z-index:5;background:#0b1020ee;backdrop-filter:blur(6px);border-bottom:1px solid var(--line);padding:10px 14px}
+  header h1{font-size:20px;margin:0}
+  header p{margin:2px 0 0;color:var(--dim);font-size:14px}
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+  button,.btn{font:inherit;font-weight:700;border:0;border-radius:999px;padding:9px 16px;cursor:pointer;background:var(--acc);color:#fff}
+  button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+  #count{font-weight:700}
+  main{max-width:1240px;margin:0 auto;padding:12px 14px 60px}
+  section{background:var(--card);border-radius:14px;padding:12px;margin:14px 0}
+  section h2{font-size:19px;margin:0}
+  section .sci{color:var(--dim);font-style:italic;font-size:14px;margin:0 0 8px}
+  section .status{color:var(--dim);font-size:14px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+  figure{margin:0;background:#0e1428;border:2px solid transparent;border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+  figure.keep{border-color:var(--ok)}
+  figure img{width:100%;aspect-ratio:4/3;object-fit:cover;background:#1a2340;display:block}
+  figcaption{padding:8px;font-size:13px;color:var(--dim);flex:1}
+  figcaption b{color:var(--ink);font-weight:600}
+  figcaption a{color:#7cc4ff}
+  .pick{display:flex;align-items:center;gap:8px;padding:8px;border-top:1px solid var(--line);font-weight:700;cursor:pointer}
+  .pick input{width:22px;height:22px}
+  #out{width:100%;min-height:140px;margin-top:8px;font:13px/1.4 ui-monospace,Menlo,monospace;background:#0e1428;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;display:none}
+  .note{color:var(--dim);font-size:13px}
+  .cur{display:flex;gap:12px;align-items:center;margin:6px 0 10px}
+  .cur img{width:120px;aspect-ratio:4/3;object-fit:cover;border-radius:8px;border:2px solid #b3402a}
+  .tag{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;margin-left:6px;vertical-align:middle}
+  .tag.High{background:#7a2a20}.tag.Possible{background:#7a4a12}
+  .src{font-size:12px;font-weight:700;color:var(--acc);text-transform:uppercase;letter-spacing:.04em}
+  h3{font-size:14px;color:var(--dim);margin:12px 0 6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Replacement photo review</h1>
+  <p>Free photos to replace the stock photos found so far, from Wikimedia Commons and iNaturalist. Only licenses a store may use: CC0, public domain, CC BY, CC BY-SA (credit the photographer). Tap a photo to see it full size. Check <b>Keep</b> under the ones you like.</p>
+  <div class="bar">
+    <span id="count">0 kept</span>
+    <button id="copy">Copy my picks</button>
+    <button class="ghost" id="clear">Clear all picks</button>
+  </div>
+  <textarea id="out" readonly></textarea>
+</header>
+<main id="list"><p class="note">Loading photos…</p></main>
+<script>
+{
+const ITEMS = [["Angel Annularis (Large and Medium)", "Pomacanthus annularis", "Saltwater-HTML-Files/Saltwater Fish Images/Angel Annularis (Large).jpg", "High", ["Pomacanthus annularis"], "Pomacanthus annularis"], ["Angel Coral Beauty (Large and Medium)", "Centropyge bispinosa", "Saltwater-HTML-Files/Saltwater Fish Images/Angel Coral Beauty (Large).jpg", "High", ["Centropyge bispinosa"], "Centropyge bispinosa"], ["Angel Eibli", "Centropyge eibli", "Saltwater-HTML-Files/Saltwater Fish Images/Angel Eibli.jpg", "High", ["Centropyge eibli"], "Centropyge eibli"], ["Angel Flameback (Large and Medium)", "Centropyge acanthops", "Saltwater-HTML-Files/Saltwater Fish Images/Angel Flameback (Large).jpg", "High", ["Centropyge acanthops"], "Centropyge acanthops"], ["Angel Passer", "Holacanthus passer", "Saltwater-HTML-Files/Saltwater Fish Images/Angel Passer.jpg", "High", ["Holacanthus passer"], "Holacanthus passer"], ["Angel Poma", "Chaetodontoplus caeruleopunctatus", "Saltwater-HTML-Files/Saltwater Fish Images/Angel Poma.jpg", "High", ["Chaetodontoplus caeruleopunctatus"], "Chaetodontoplus caeruleopunctatus"], ["Angel Potters", "Centropyge potteri", "Saltwater-HTML-Files/Saltwater Fish Images/Angel Potters.jpg", "High", ["Centropyge potteri"], "Centropyge potteri"], ["Blenny Pearly", "Ecsenius axelrodi (the name on the stock listing; please confirm)", "Saltwater-HTML-Files/Saltwater Fish Images/Blenny Pearly.jpg", "High", ["Ecsenius axelrodi"], "Ecsenius axelrodi"], ["Butterfly Longnose and Yellow Longnose", "Forcipiger flavissimus", "Saltwater-HTML-Files/Saltwater Fish Images/Butterfly Longnose.jpg", "High", ["Forcipiger flavissimus"], "Forcipiger flavissimus"], ["Butterfly Pakistani", "Chaetodon collare", "Saltwater-HTML-Files/Saltwater Fish Images/Butterfly Pakistani.jpg", "High", ["Chaetodon collare"], "Chaetodon collare"], ["Butterfly Pearlscale", "Chaetodon xanthurus", "Saltwater-HTML-Files/Saltwater Fish Images/Butterfly Pearlscale.jpg", "High", ["Chaetodon xanthurus"], "Chaetodon xanthurus"], ["Butterfly Raflessi", "Chaetodon rafflesii", "Saltwater-HTML-Files/Saltwater Fish Images/Butterfly Raflessi.jpg", "High", ["Chaetodon rafflesii"], "Chaetodon rafflesii"], ["Cardinal Banghai", "Pterapogon kauderni", "Saltwater-HTML-Files/Saltwater Fish Images/Cardinal Banghai.jpg", "High", ["Pterapogon kauderni"], "Pterapogon kauderni"], ["Clown DaVinci", "Amphiprion ocellaris (designer variety)", "Saltwater-HTML-Files/Saltwater Fish Images/Clown DaVinci.jpg", "High", ["DaVinci clownfish", "Da Vinci clownfish"], null], ["Clown Picasso", "Amphiprion percula (designer variety)", "Saltwater-HTML-Files/Saltwater Fish Images/Clown Picasso.jpg", "High", ["Picasso clownfish"], null], ["Clown Snowflake", "Amphiprion ocellaris (designer variety)", "Saltwater-HTML-Files/Saltwater Fish Images/Clown Snowflake.jpg", "High", ["Snowflake clownfish"], null], ["Betta Halfmoon (Male)", "Betta splendens, halfmoon form", "Freshwater-Fish-HTML-Files-V3/Freshwater Fish Images/Betta Halfmoon (Male).jpg", "High", ["halfmoon betta", "Betta splendens halfmoon"], null], ["Angel Emperor Juvenile", "Pomacanthus imperator, juvenile", "Saltwater-HTML-Files/Saltwater Fish Images/Angel Emperor Juvenile (Medium).jpg", "Possible stock", ["Pomacanthus imperator juvenile"], "Pomacanthus imperator"], ["Angel Yellow (Large and Medium)", "Centropyge heraldi", "Saltwater-HTML-Files/Saltwater Fish Images/Angel Yellow (Large).jpg", "Possible stock", ["Centropyge heraldi"], "Centropyge heraldi"], ["Basslet Harlequin", "Serranus tigrinus", "Saltwater-HTML-Files/Saltwater Fish Images/Basslet Harlequin.jpg", "Possible stock", ["Serranus tigrinus"], "Serranus tigrinus"], ["Clown False Percula (Ocellaris)", "Amphiprion ocellaris", "Saltwater-HTML-Files/Saltwater Fish Images/Clown False Percula (Ocellaris).jpg", "Possible stock", ["Amphiprion ocellaris"], "Amphiprion ocellaris"]];
+const PER = 6;
+const KEY = "cbsFishReplacePicks";
+const BASE = "https://bubba751.github.io/";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const plain = html => { const d = document.createElement("div"); d.innerHTML = html || ""; return d.textContent.replace(/\s+/g," ").trim(); };
+let picks = {};
+try { picks = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch(e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(picks)); } catch(e) {} $("count").textContent = Object.keys(picks).length + " kept"; };
+const freeOK = lic => /^(cc0|public domain|pd|cc by(-sa)? [0-9.]+|cc by(-sa)?$)/i.test(lic) && !/nc|nd/i.test(lic);
+const INAT_OK = {"cc0":"CC0","cc-by":"CC BY","cc-by-sa":"CC BY-SA"};
+
+async function commons(term){
+  const u = "https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=20" +
+            "&gsrsearch=" + encodeURIComponent(term + " filetype:bitmap") +
+            "&prop=imageinfo&iiprop=url|size|extmetadata&iiurlwidth=420&iiextmetadatafilter=LicenseShortName|Artist";
+  const j = await fetch(u).then(r => r.json());
+  return Object.values((j.query && j.query.pages) || {}).sort((a,b) => a.index - b.index).map(p => {
+    const ii = (p.imageinfo || [])[0] || {}, m = ii.extmetadata || {};
+    return { src:"Wikimedia Commons", id:p.title, title: p.title.replace(/^File:/, ""), thumb: ii.thumburl, full: ii.url, page: ii.descriptionurl, size: ii.width + "×" + ii.height, w: ii.width,
+             lic: plain(m.LicenseShortName && m.LicenseShortName.value), by: plain(m.Artist && m.Artist.value).slice(0, 80) };
+  }).filter(x => x.thumb && x.w >= 600 && freeOK(x.lic));
+}
+async function inat(taxon){
+  const u = "https://api.inaturalist.org/v1/observations?quality_grade=research&photos=true&per_page=30&order_by=votes" +
+            "&photo_license=cc0,cc-by,cc-by-sa&taxon_name=" + encodeURIComponent(taxon);
+  const j = await fetch(u).then(r => r.json());
+  const out = [];
+  for (const o of j.results || []) for (const p of o.photos || []) {
+    const lic = INAT_OK[(p.license_code || "").toLowerCase()];
+    if (!lic || !p.url) continue;
+    out.push({ src:"iNaturalist", id:"inat:" + p.id, title:"iNaturalist photo " + p.id, thumb: p.url.replace("/square.", "/medium."), full: p.url.replace("/square.", "/original."),
+               page: "https://www.inaturalist.org/photos/" + p.id, size: p.original_dimensions ? p.original_dimensions.width + "×" + p.original_dimensions.height : "",
+               lic, by: (p.attribution || "").replace(/^\(c\)\s*/i, "").replace(/,?\s*some rights reserved.*$/i, "").replace(/,?\s*no rights reserved.*$/i, "").slice(0, 80) });
+    break;   // one photo per observation
+  }
+  return out;
+}
+
+function card(item, x){
+  const id = item + "||" + x.id, kept = !!picks[id];
+  return `<figure class="${kept ? "keep" : ""}" data-id="${esc(id)}">
+    <a href="${esc(x.full)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(x.thumb)}" alt="${esc(item)}"></a>
+    <figcaption><span class="src">${esc(x.src)}</span><br><b>${esc(x.lic)}</b> · ${esc(x.by || "unknown photographer")}<br>${esc(x.size)} · <a href="${esc(x.page)}" target="_blank" rel="noopener">source page</a></figcaption>
+    <label class="pick"><input type="checkbox"${kept ? " checked" : ""}> Keep</label></figure>`;
+}
+function wire(sec, name, list){
+  sec.querySelectorAll("figure").forEach(f => {
+    const x = list.find(s => name + "||" + s.id === f.dataset.id);
+    f.querySelector("input").onchange = e => {
+      if (e.target.checked) picks[f.dataset.id] = {fish:name, source:x.src, file:x.title, license:x.lic, by:x.by, page:x.page, full:x.full};
+      else delete picks[f.dataset.id];
+      f.classList.toggle("keep", e.target.checked); save();
+    };
+  });
+}
+async function load(sec, [name, , , , terms, taxon]){
+  const parts = [];
+  try {
+    const seen = new Set(), all = [];
+    for (const t of terms) for (const x of await commons(t)) if (!seen.has(x.id)) { seen.add(x.id); all.push(x); }
+    parts.push(["Wikimedia Commons", all.slice(0, PER)]);
+  } catch(e) { parts.push(["Wikimedia Commons", null]); }
+  if (taxon) { try { parts.push(["iNaturalist (mostly photos taken in the wild)", (await inat(taxon)).slice(0, PER)]); } catch(e) { parts.push(["iNaturalist", null]); } }
+  const n = parts.reduce((s, [, l]) => s + (l ? l.length : 0), 0);
+  sec.querySelector(".status").textContent = n ? `${n} free photo${n > 1 ? "s" : ""} found` :
+    (taxon ? "No free photos found" : "No free photos found. Designer varieties are bred in captivity, so the best replacement is a photo taken in the store, or one used with the breeder's permission.");
+  sec.querySelector(".grid").outerHTML = parts.map(([label, l]) => l === null ? `<h3>${esc(label)}: couldn't load. Reload the page to try again.</h3>` :
+    l.length ? `<h3>${esc(label)}</h3><div class="grid">${l.map(x => card(name, x)).join("")}</div>` : `<h3>${esc(label)}: none found</h3>`).join("");
+  wire(sec, name, parts.flatMap(([, l]) => l || []));
+}
+
+$("list").innerHTML = ITEMS.map(([n, s, cur, risk]) => `<section><h2>${esc(n)}<span class="tag ${risk.split(" ")[0]}">${esc(risk)}</span></h2><p class="sci">${esc(s)}</p>
+  <div class="cur"><img src="${esc(BASE + cur.split("/").map(encodeURIComponent).join("/"))}" alt="Current photo"><span class="note">Current photo on the care guide</span></div>
+  <p class="status">Loading…</p><div class="grid"></div></section>`).join("");
+const secs = [...document.querySelectorAll("section")];
+(async () => { for (let i = 0; i < ITEMS.length; i += 3) await Promise.all(ITEMS.slice(i, i + 3).map((c, k) => load(secs[i + k], c))); })();
+save();
+
+$("copy").onclick = async () => {
+  const lines = Object.values(picks).map(p => [p.fish, p.source, p.file, p.license, p.by, p.page].join(" | "));
+  const text = lines.length ? "Replacement photo picks\n" + lines.join("\n") : "No photos kept yet.";
+  const out = $("out"); out.style.display = "block"; out.value = text;
+  try { await navigator.clipboard.writeText(text); $("copy").textContent = "Copied ✓"; setTimeout(() => $("copy").textContent = "Copy my picks", 1800); }
+  catch(e) { out.select(); }
+};
+$("clear").onclick = () => {
+  if (!Object.keys(picks).length) return;
+  picks = {}; save();
+  document.querySelectorAll("figure").forEach(f => { f.classList.remove("keep"); f.querySelector("input").checked = false; });
+};
+}
+</script>
+</body>
+</html>
