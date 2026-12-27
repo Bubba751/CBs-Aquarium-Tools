@@ -145,6 +145,27 @@
     #printsheet .ps-q{text-align:center;width:14mm}#printsheet .ps-chk{width:8mm;font-size:15pt}
     #printsheet .ps-note{font-size:10pt;color:#333;margin-top:10px}
   }
+  .acct .tankrow{display:flex;flex-wrap:wrap;gap:6px 22px}
+  .acct .tank .tname{font-size:13px;font-weight:700;color:#cfd6e2;margin-top:2px}
+  .acct .tank .lists{margin-top:0;gap:4px 14px}
+  .acct .tank .lists a{font-size:16px}
+  .form .myt .tnote{font-size:13px;color:#9aa6b8;margin:2px 0 8px}
+  .form .myt > .check{margin-top:10px}
+  .form .myt .tankrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,170px));gap:8px;margin:4px 0 6px 30px}
+  @media (max-width:520px){ .form .myt .tankrow{grid-template-columns:1fr 1fr;margin-left:0} }
+  .form .tcard{background:#0e1428;border:1px solid #243052;border-radius:10px;padding:8px}
+  .form .tcard input{width:100%;margin:0 0 6px}
+  .form .tcard.add{border-style:dashed}
+  .form .tcard.confirm{border-color:#c0392b;background:#2a1414}
+  .form .tcard.confirm p{margin:0 0 6px;font-size:14px}
+  .form .tbtns{display:flex;gap:6px;flex-wrap:wrap}
+  .form .tbtns button{font:inherit;font-size:13px;font-weight:700;border-radius:999px;padding:6px 12px;border:1px solid #3a4a75;background:transparent;color:#e9eef7;cursor:pointer}
+  .form .tbtns .tadd,.form .tbtns .tyes{background:#e8742a;border-color:#e8742a;color:#fff}
+  .form .tbtns .tyes{background:#c0392b;border-color:#c0392b}
+  .form .tbtns button:disabled{opacity:.6;cursor:wait}
+  .form .tbtns .spin{display:inline-block;width:11px;height:11px;margin:0 6px -1px 0;border:2px solid rgba(127,127,127,.4);border-top-color:currentColor;border-radius:50%;animation:spin .7s linear infinite}
+  .addbar .tankpick{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;color:#e9eef7;width:100%}
+  .addbar .tankpick select{font:inherit;font-size:15px;padding:5px 8px;border-radius:8px;border:1px solid #3a4a75;background:#0e1428;color:#e9eef7}
   .acct .water{margin:10px 0 0;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#f0a35e}
   .waterhead{margin:0;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#f0a35e}
   .form{max-width:460px}
@@ -601,8 +622,8 @@ let CURRENT = null;      // guide open in the viewer {name, url}
 let PENDING_EMAIL = "";  // email waiting for its code
 const tok = {
   get(){ try { return localStorage.getItem("cbsListsToken") || ""; } catch(e){ return ""; } },
-  set(t){ try { t ? localStorage.setItem("cbsListsToken", t) : (localStorage.removeItem("cbsListsToken"), localStorage.removeItem("cbsListsAlias"), localStorage.removeItem("cbsListsWaters")); } catch(e){} },
-  waters(w){ try { if (w !== undefined) localStorage.setItem("cbsListsWaters", JSON.stringify(w)); return JSON.parse(localStorage.getItem("cbsListsWaters") || "null"); } catch(e){ return null; } },
+  set(t){ try { t ? localStorage.setItem("cbsListsToken", t) : ["cbsListsToken","cbsListsAlias","cbsListsWaters","cbsListsTanks"].forEach(k => localStorage.removeItem(k)); } catch(e){} },
+  tanks(v){ try { if (v !== undefined) localStorage.setItem("cbsListsTanks", JSON.stringify(v)); return JSON.parse(localStorage.getItem("cbsListsTanks") || "null"); } catch(e){ return null; } },
   alias(a){ try { if (a !== undefined) localStorage.setItem("cbsListsAlias", a); return localStorage.getItem("cbsListsAlias") || ""; } catch(e){ return ""; } }
 };
 async function api(action, data){
@@ -616,10 +637,14 @@ async function api(action, data){
 const WATERS = {freshwater:"Freshwater", saltwater:"Saltwater"};
 const SALT_REPOS = CATEGORIES.filter(c => c.slug.startsWith("saltwater")).map(c => c.repo.toLowerCase());   // Saltwater Fish, Saltwater Inverts
 const waterOf = url => { const repo = (String(url).split("/")[3] || "").toLowerCase(); return SALT_REPOS.includes(repo) ? "saltwater" : "freshwater"; };
-const itemsIn = (list, water) => ME ? ME.lists[list].filter(g => waterOf(g.url) === water) : [];
-/* Both sections always show (store's choice), so any guide can be saved. */
-function shownWaters(){ return ["freshwater","saltwater"]; }
-function inList(list, url){ return !!(ME && ME.lists[list].some(g=>g.url===url)); }
+/* Tanks: every customer has at least one Freshwater and one Saltwater tank, and can add more.
+   Each tank has its own My Livestock list and Wishlist. */
+const TANK_MAX = 10;                                   // longest tank name
+const tanksOf = water => ME ? ME.tanks.filter(t => t.water === water) : [];
+const tankById = id => ME ? ME.tanks.find(t => t.id === id) : null;
+const itemsIn = (list, tank) => ME ? ME.lists[list].filter(g => g.tank === tank) : [];
+function inList(list, url, tank){ return !!(ME && ME.lists[list].some(g => g.url === url && g.tank === tank)); }
+const ADD_TANK = {};                                   // tank picked above an open guide, per water type
 
 /* Box under the heading: login/register links, or the two list links */
 function drawAcctBox(){
@@ -632,26 +657,29 @@ function drawAcctBox(){
   } else {
     // Logged in (or a saved login still being checked): show only the alias and the two lists
     const alias = ME ? ME.alias : tok.alias();
-    const n = (l, w) => ME ? ` (${itemsIn(l, w).length})` : "";
-    const waters = ME ? shownWaters() : (tok.waters() || ["freshwater","saltwater"]);
-    if (ME) tok.waters(waters);
+    const n = (l, t) => ME ? ` (${itemsIn(l, t).length})` : "";
+    // Tanks shown at once from this device's last visit, then refreshed when the account loads
+    const tanks = ME ? ME.tanks.map(t => ({id:t.id, water:t.water, name:t.name})) : (tok.tanks() || []);
+    if (ME) tok.tanks(tanks);
     box.innerHTML = `<div class="who"><span><b class="alias">${esc(alias)}</b> <a href="#acct/edit" class="editp">Edit Profile</a></span><a href="#" id="logout" class="logout">Log out</a></div>` +
-      waters.map(w => `<div class="water">${WATERS[w]}</div>
-      <div class="lists"><a href="#mylist/animals/${w}">1. ${LIST_NAMES.animals}${n("animals", w)}</a><a href="#mylist/wishlist/${w}">2. ${LIST_NAMES.wishlist}${n("wishlist", w)}</a></div>`).join("");
+      Object.keys(WATERS).map(w => `<div class="water">${WATERS[w]}</div><div class="tankrow">` +
+        tanks.filter(t => t.water === w).map(t => `<div class="tank"><div class="tname">${esc(t.name)}</div>
+          <div class="lists"><a href="#mylist/animals/${esc(t.id)}">1. ${LIST_NAMES.animals}${n("animals", t.id)}</a><a href="#mylist/wishlist/${esc(t.id)}">2. ${LIST_NAMES.wishlist}${n("wishlist", t.id)}</a></div></div>`).join("") +
+        `</div>`).join("");
     $("logout").onclick = async e => { e.preventDefault(); try { await api("logout"); } catch(_){} tok.set(""); ME = null; location.hash = ""; render(); };
   }
 }
 
 /* Printable copy of one list: store name, customer, list name, date, and each guide with its quantity */
-function printList(list, water){
-  const items = itemsIn(list, water);   // uses the latest saved quantities
+function printList(list, tank){
+  const t = tankById(tank), items = itemsIn(list, tank);   // uses the latest saved quantities
   let sheet = document.getElementById("printsheet");
   if (!sheet) { sheet = document.createElement("div"); sheet.id = "printsheet"; document.body.appendChild(sheet); }
   const today = new Date().toLocaleDateString(undefined, {year:"numeric", month:"long", day:"numeric"});
   sheet.innerHTML = `<div class="ps-store">CB's Tropical Aquarium</div>
     <div class="ps-addr">18110 SE Division St., Portland, OR 97236 · <span style="white-space:nowrap">(503) 666-6668</span></div>
     <div class="ps-who">${esc(ME.alias)} · ${today}</div>
-    <h1>${WATERS[water]} ${LIST_NAMES[list]}</h1>
+    <h1>${esc(t.name)} (${WATERS[t.water]}) · ${LIST_NAMES[list]}</h1>
     <table><thead><tr><th class="ps-chk"></th><th>Care guide</th><th class="ps-q">Qty</th></tr></thead><tbody>` +
     items.map(g => `<tr><td class="ps-chk">☐</td><td>${esc(g.name)}</td><td class="ps-q">${g.qty || 1}</td></tr>`).join("") +
     `</tbody></table><p class="ps-note">Note: Not all livestock are guaranteed to be in stock.</p>`;
@@ -669,7 +697,7 @@ function wireQty(q){
     if (n === saved) { show(""); return; }
     show("Saving…", "busy");
     try {
-      const j = await api("qty", {list:q.dataset.list, url:q.dataset.url, qty:n});
+      const j = await api("qty", {list:q.dataset.list, url:q.dataset.url, tank:q.dataset.tank, qty:n});
       if (j.ok) {
         ME = j; saved = n;
         if (clamp(inp.value) === n) { show("✓ Saved", "ok"); setTimeout(() => { if (stat.textContent === "✓ Saved") show(""); }, 1800); }
@@ -701,29 +729,31 @@ function renderAccount(){
     }
     if (!ME) { location.replace("#acct/login"); return; }
     const list = LIST_NAMES[which] ? which : "animals";
-    const water = WATERS[wpart] ? wpart : "freshwater";
-    crumbs([{text:"CB's Care Guides", href:""}, {text:`${WATERS[water]} · ${LIST_NAMES[list]}`}]);
-    const items = itemsIn(list, water);
-    v.innerHTML = `<p class="alias">${esc(ME.alias)}</p><p class="waterhead">${WATERS[water]}</p><h2>${LIST_NAMES[list]}</h2>` +
+    // #mylist/<list>/<tank id>; an old link that names a water type opens that type's first tank
+    const t = tankById(wpart) || tanksOf(WATERS[wpart] ? wpart : "freshwater")[0];
+    const tank = t.id, water = t.water;
+    crumbs([{text:"CB's Care Guides", href:""}, {text:`${WATERS[water]} · ${t.name} · ${LIST_NAMES[list]}`}]);
+    const items = itemsIn(list, tank);
+    v.innerHTML = `<p class="alias">${esc(ME.alias)}</p><p class="waterhead">${WATERS[water]} · ${esc(t.name)}</p><h2>${LIST_NAMES[list]}</h2>` +
       (items.length
         ? `<div class="listtools"><button type="button" class="btn ghost" id="lprint">🖨 Print</button>` +
           `<button type="button" class="btn ghost" id="lemail">✉ Email me this list</button><span class="lmsg" id="lmsg"></span></div>` +
           `<ul class="mylist">` + items.map(g=>`<li><a class="guide-link" href="${esc(g.url)}" data-name="${esc(g.name)}">${esc(g.name)}</a>`+
-          `<span class="qty" data-url="${esc(g.url)}" data-list="${list}"><span class="qlab">Qty</span>`+
+          `<span class="qty" data-url="${esc(g.url)}" data-list="${list}" data-tank="${esc(tank)}"><span class="qlab">Qty</span>`+
           `<button type="button" class="qbtn" data-step="-1" aria-label="Fewer">−</button>`+
           `<input type="number" inputmode="numeric" min="1" max="99" value="${g.qty || 1}" aria-label="Quantity of ${esc(g.name)}">`+
           `<button type="button" class="qbtn" data-step="1" aria-label="More">+</button><span class="qstat"></span></span>`+
-          `<button class="rm" data-remove="${esc(g.url)}" data-list="${list}">Remove</button></li>`).join("") + `</ul>`
-        : `<p class="empty">Nothing here yet. Open any ${WATERS[water].toLowerCase()} care guide and tap “Add to ${LIST_NAMES[list]}”.</p>`) +
+          `<button class="rm" data-remove="${esc(g.url)}" data-list="${list}" data-tank="${esc(tank)}">Remove</button></li>`).join("") + `</ul>`
+        : `<p class="empty">Nothing here yet. Open any ${WATERS[water].toLowerCase()} care guide, choose “${esc(t.name)}”, and tap “Add to ${LIST_NAMES[list]}”.</p>`) +
       `<p><a class="btn ghost" href="#">Return to CB's Care Guides</a></p>`;
     v.querySelectorAll(".qty").forEach(wireQty);
     if (items.length) {
-      $("lprint").onclick = () => printList(list, water);
+      $("lprint").onclick = () => printList(list, tank);
       $("lemail").onclick = async () => {
         const b = $("lemail"), m = $("lmsg");
         b.disabled = true; b.innerHTML = `<span class="spin"></span>Sending…`; m.className = "lmsg"; m.textContent = "";
         try {
-          const j = await api("emailList", {list, water});
+          const j = await api("emailList", {list, tank});
           if (j.ok) { m.className = "lmsg ok"; m.textContent = `✓ Sent to ${j.sentTo}`; }
           else { m.className = "lmsg err"; m.textContent = j.error; }
         } catch(_) { m.className = "lmsg err"; m.textContent = "Couldn't reach CB's. Please try again."; }
@@ -732,7 +762,7 @@ function renderAccount(){
     }
     v.querySelectorAll("[data-remove]").forEach(b => b.onclick = async () => {
       b.disabled = true;
-      const j = await api("remove", {list:b.dataset.list, url:b.dataset.remove});
+      const j = await api("remove", {list:b.dataset.list, url:b.dataset.remove, tank:b.dataset.tank});
       if (j.ok) { ME = j; render(); } else { b.disabled = false; alert(j.error); }
     });
     return;
@@ -746,17 +776,19 @@ function renderAccount(){
       <label>Email address</label><p class="fixed">${esc(ME.email)}</p>
       <label for="al">Alias name <small>(this is the name that will show for your lists)</small></label><input type="text" id="al" maxlength="40" value="${esc(ME.alias)}"><p class="alnote" id="alnote"></p>
       <label for="ph">Cell phone number <small>(optional)</small></label><input type="tel" id="ph" autocomplete="tel" value="${esc(ME.phone || "")}">
+      <div id="tankedit"></div>
       ${TEXT_OPT(ME.textPromos)}
       <button class="btn" id="go">Save changes</button> <a href="#">Back to Care Guides</a>
       <p class="msg" id="msg"></p></form>`;
     wireAlias();
+    renderTanks();
     $("f").onsubmit = async e => {
       e.preventDefault();
       const alias = $("al").value.trim();
       if (!alias) return say("Please enter an alias name.", true);
       busy(true);
       try {
-        const j = await api("profile", {alias, phone:$("ph").value.trim(), textOptIn:$("tx").checked, freshwater:ME.freshwater, saltwater:ME.saltwater}); // keep the Register choices
+        const j = await api("profile", {alias, phone:$("ph").value.trim(), textOptIn:$("tx").checked, freshwater:$("fw").checked, saltwater:$("sw").checked});
         if (j.aliasTaken) { takenAlias(j); return say("Please check your alias above, then tap Save changes again.", true); }
         if (!j.ok) return say(j.error, true);
         ME = j; drawAcctBox(); say("✓ Saved.");
@@ -855,6 +887,60 @@ function renderAccount(){
     } catch(_) { say("Couldn't reach CB's. Please try again.", true); } finally { busy(false); }
   };
 }
+/* Profile: My tanks. Each type shows its tanks side by side, then an "Add tank" box.
+   Rename, add and delete save right away (separately from "Save changes"). */
+function renderTanks(){
+  const box = $("tankedit"); if (!box) return;
+  const keep = {fw: $("fw") ? $("fw").checked : ME.freshwater, sw: $("sw") ? $("sw").checked : ME.saltwater};
+  box.innerHTML = `<fieldset class="tanks myt"><legend>My tanks</legend>
+    <p class="tnote">Each tank has its own My Livestock list and Wishlist. Names can be up to ${TANK_MAX} characters. Tank changes save as soon as you tap them.</p>` +
+    [["freshwater","fw"],["saltwater","sw"]].map(([w, id]) => {
+      const list = tanksOf(w);
+      return `<label class="check"><input type="checkbox" id="${id}"${keep[id] ? " checked" : ""}> <span>${WATERS[w]}</span></label>
+      <div class="tankrow">` + list.map(t => `<div class="tcard" data-id="${esc(t.id)}">
+          <input type="text" maxlength="${TANK_MAX}" value="${esc(t.name)}" aria-label="${WATERS[w]} tank name">
+          <div class="tbtns"><button type="button" class="tsave">Rename</button>${list.length > 1 ? `<button type="button" class="tdel">Delete</button>` : ""}</div></div>`).join("") +
+        `<div class="tcard add" data-water="${w}"><input type="text" maxlength="${TANK_MAX}" placeholder="New tank name" aria-label="New ${WATERS[w].toLowerCase()} tank name">
+          <div class="tbtns"><button type="button" class="tadd">＋ Add tank</button></div></div></div>`;
+    }).join("") + `<p class="msg" id="tmsg"></p></fieldset>`;
+  const tsay = (t, err) => { const m = $("tmsg"); m.textContent = t; m.className = "msg" + (err ? " err" : " ok"); };
+  async function run(btn, action, data, done){
+    box.querySelectorAll("button").forEach(b => b.disabled = true);
+    const label = btn.textContent; btn.innerHTML = `<span class="spin"></span>${label}`;
+    try {
+      const j = await api(action, data);
+      if (!j.ok) { tsay(j.error, true); box.querySelectorAll("button").forEach(b => b.disabled = false); btn.textContent = label; return; }
+      ME = j; drawAcctBox(); renderTanks(); tsay(done);
+    } catch(_) { tsay("Couldn't reach CB's. Please try again.", true); box.querySelectorAll("button").forEach(b => b.disabled = false); btn.textContent = label; }
+  }
+  box.querySelectorAll(".tcard").forEach(c => {
+    const inp = c.querySelector("input");
+    const go = () => (c.querySelector(".tadd") || c.querySelector(".tsave")).click();
+    inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); go(); } });   // Enter here doesn't submit the form
+    const sv = c.querySelector(".tsave"), ad = c.querySelector(".tadd"), dl = c.querySelector(".tdel");
+    if (sv) sv.onclick = () => {
+      const name = inp.value.trim(), t = tankById(c.dataset.id);
+      if (!name) return tsay("Please enter a tank name.", true);
+      if (name === t.name) return tsay("That's already the tank's name.");
+      run(sv, "tankRename", {id:t.id, name}, `✓ Renamed to “${name}”.`);
+    };
+    if (ad) ad.onclick = () => {
+      const name = inp.value.trim();
+      if (!name) { inp.focus(); return tsay("Type a name for the new tank, then tap Add tank.", true); }
+      run(ad, "tankAdd", {water:c.dataset.water, name}, `✓ Added “${name}”.`);
+    };
+    if (dl) dl.onclick = () => {
+      // Confirm step: show what will be lost, with Delete / Cancel
+      const t = tankById(c.dataset.id), n = itemsIn("animals", t.id).length + itemsIn("wishlist", t.id).length;
+      c.classList.add("confirm");
+      c.innerHTML = `<p>Delete “${esc(t.name)}”${n ? ` and the ${n} guide${n > 1 ? "s" : ""} on its lists` : ""}?</p>
+        <div class="tbtns"><button type="button" class="tyes">Delete</button><button type="button" class="tno">Cancel</button></div>`;
+      c.querySelector(".tno").onclick = renderTanks;
+      c.querySelector(".tyes").onclick = e => run(e.currentTarget, "tankDelete", {id:t.id}, `✓ Deleted “${t.name}”.`);
+    };
+  });
+}
+
 /* Alias box: when the customer leaves it, check that the alias is free.
    If it's taken, fill in a suggestion with a number on the end (Bubba -> Bubba2) and say so. */
 function wireAlias(getEmail){
@@ -903,18 +989,26 @@ function drawAddBar(){
     bar.querySelectorAll("a").forEach(a => a.addEventListener("click", () => closeCard()));
     return;
   }
-  bar.innerHTML = ["animals","wishlist"].map(l => {
-    const on = inList(l, CURRENT.url);
+  const water = waterOf(CURRENT.url), tanks = tanksOf(water);
+  if (!tanks.some(t => t.id === ADD_TANK[water])) ADD_TANK[water] = tanks[0].id;
+  const tank = ADD_TANK[water], tname = tankById(tank).name;
+  const picker = tanks.length > 1
+    ? `<label class="tankpick">${WATERS[water]} tank <select id="addtank">` +
+      tanks.map(t => `<option value="${esc(t.id)}"${t.id === tank ? " selected" : ""}>${esc(t.name)}</option>`).join("") + `</select></label>`
+    : "";
+  bar.innerHTML = picker + ["animals","wishlist"].map(l => {
+    const on = inList(l, CURRENT.url, tank);
     return `<button data-list="${l}" class="${on ? "on" : ""}">${on ? "✓ In " : "＋ Add to "}${LIST_NAMES[l]}</button>`;
-  }).join("") + `<span class="hint">Saves to your ${WATERS[waterOf(CURRENT.url)]} lists</span>`;
+  }).join("") + `<span class="hint">Saves to ${WATERS[water]} · ${esc(tname)}</span>`;
+  if (picker) $("addtank").onchange = e => { ADD_TANK[water] = e.target.value; drawAddBar(); };
   bar.querySelectorAll("button").forEach(b => b.onclick = async () => {
-    const l = b.dataset.list, on = inList(l, CURRENT.url), g = CURRENT;
+    const l = b.dataset.list, on = inList(l, CURRENT.url, tank), g = CURRENT;
     // Show right away that it's working, and block repeat clicks until the save finishes
-    bar.querySelectorAll("button").forEach(x => x.disabled = true);
+    bar.querySelectorAll("button,select").forEach(x => x.disabled = true);
     b.classList.add("busy");
     b.innerHTML = `<span class="spin"></span>${on ? "Removing from " : "Adding to "}${LIST_NAMES[l]}…`;
     try {
-      const j = await api(on ? "remove" : "add", {list:l, url:g.url, name:g.name});
+      const j = await api(on ? "remove" : "add", {list:l, url:g.url, name:g.name, tank});
       if (j.ok) { ME = j; drawAcctBox(); if (/^#mylist\//.test(location.hash)) renderAccount(); }
       else alert(j.error);
     } catch(_) { alert("Couldn't reach CB's. Please try again."); }
