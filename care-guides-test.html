@@ -153,8 +153,8 @@
   .acct .tank .lists{margin-top:0;gap:4px 14px}
   .acct .tank .lists a{font-size:16px}
   .form .myt .tnote{font-size:13px;color:#9aa6b8;margin:2px 0 8px}
-  .form .myt > .check{margin-top:10px}
-  .form .myt .tankrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,170px));gap:8px;margin:4px 0 6px 30px}
+  .form .myt > .twater{margin:12px 0 2px}
+  .form .myt .tankrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,170px));gap:8px;margin:4px 0 6px}
   @media (max-width:520px){ .form .myt .tankrow{grid-template-columns:1fr 1fr;margin-left:0} }
   .form .tcard{background:#0e1428;border:1px solid #243052;border-radius:10px;padding:8px}
   .form .tcard input{width:100%;margin:0 0 6px}
@@ -799,7 +799,7 @@ function renderAccount(){
       if (!alias) return say("Please enter an alias name.", true);
       busy(true);
       try {
-        const j = await api("profile", {alias, phone:$("ph").value.trim(), textOptIn:$("tx").checked, freshwater:$("fw").checked, saltwater:$("sw").checked});
+        const j = await api("profile", {alias, phone:$("ph").value.trim(), textOptIn:$("tx").checked, freshwater:ME.freshwater, saltwater:ME.saltwater});
         if (j.aliasTaken) { takenAlias(j); return say("Please check your alias above, then tap Save changes again.", true); }
         if (!j.ok) return say(j.error, true);
         ME = j; drawAcctBox(); say("✓ Saved.");
@@ -902,12 +902,11 @@ function renderAccount(){
    Rename, add and delete save right away (separately from "Save changes"). */
 function renderTanks(){
   const box = $("tankedit"); if (!box) return;
-  const keep = {fw: $("fw") ? $("fw").checked : ME.freshwater, sw: $("sw") ? $("sw").checked : ME.saltwater};
   box.innerHTML = `<fieldset class="tanks myt"><legend>My tanks</legend>
     <p class="tnote">Each tank has its own My Livestock list and Wishlist. Names can be up to ${TANK_MAX} characters. Tank changes save as soon as you tap them.</p>` +
-    [["freshwater","fw"],["saltwater","sw"]].map(([w, id]) => {
+    ["freshwater","saltwater"].map(w => {
       const list = tanksOf(w);
-      return `<label class="check"><input type="checkbox" id="${id}"${keep[id] ? " checked" : ""}> <span>${WATERS[w]}</span></label>
+      return `<p class="waterhead twater">${WATERS[w]}</p>
       <div class="tankrow">` + list.map(t => `<div class="tcard" data-id="${esc(t.id)}">
           <input type="text" maxlength="${TANK_MAX}" value="${esc(t.name)}" aria-label="${WATERS[w]} tank name">
           <div class="tbtns"><button type="button" class="tsave">Rename</button>${list.length > 1 ? `<button type="button" class="tdel">Delete</button>` : ""}</div></div>`).join("") +
