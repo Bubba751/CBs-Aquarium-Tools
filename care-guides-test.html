@@ -547,7 +547,7 @@ function render(){
   }
   if (!cat){
     crumbs([{text:"All categories"}]);
-    $("view").innerHTML = `<p class="intro">Each guide covers tank size, temperament, water parameters and our recommended food. Pick a category to find yours.</p><h2>Choose a category</h2><div class="grid">` + CATEGORIES.map(c=>
+    $("view").innerHTML = `<p class="intro">Each guide covers recommended tank size, temperament, water parameters and our recommended food.</p><h2>Choose a category</h2><div class="grid">` + CATEGORIES.map(c=>
       `<a class="tile cat" href="#${c.slug}"><span class="emoji">${c.emoji}</span><span>${c.name}</span><span class="count">${DATA[c.slug].total} guides</span></a>`).join("") + `</div>`;
     return;
   }
