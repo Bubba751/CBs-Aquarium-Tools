@@ -630,6 +630,9 @@ const CORAL_REPO = "corals-html-files";
 const isCoral = url => (String(url).split("/")[3] || "").toLowerCase() === CORAL_REPO;
 const listsFor = url => isCoral(url) ? ["corals","coralwish"] : ["animals","wishlist"];
 const tankLists = water => water === "saltwater" ? ["animals","wishlist","corals","coralwish"] : ["animals","wishlist"];
+/* Lists shown under a tank: the coral lists appear only once a coral has been added to that tank */
+const shownLists = t => tankLists(t.water).filter(l => !(l === "corals" || l === "coralwish") ||
+  (ME && (itemsIn("corals", t.id).length + itemsIn("coralwish", t.id).length) > 0));
 let ME = null;           // {alias, email, lists:{animals:[], wishlist:[]}} when logged in
 let CURRENT = null;      // guide open in the viewer {name, url}
 let PENDING_EMAIL = "";  // email waiting for its code
@@ -677,7 +680,7 @@ function drawAcctBox(){
     box.innerHTML = `<div class="who"><span><b class="alias">${esc(alias)}</b> <a href="#acct/edit" class="editp">Edit Profile</a></span><a href="#" id="logout" class="logout">Log out</a></div>` +
       Object.keys(WATERS).map(w => `<div class="water">${WATERS[w]}</div><div class="tankrow">` +
         tanks.filter(t => t.water === w).map(t => `<div class="tank"><div class="tname">${esc(t.name)}</div>
-          <div class="lists">${tankLists(t.water).map((l, i) => `<a href="#mylist/${l}/${esc(t.id)}">${i + 1}. ${LIST_NAMES[l]}${n(l, t.id)}</a>`).join("")}</div></div>`).join("") +
+          <div class="lists">${shownLists(t).map((l, i) => `<a href="#mylist/${l}/${esc(t.id)}">${i + 1}. ${LIST_NAMES[l]}${n(l, t.id)}</a>`).join("")}</div></div>`).join("") +
         `</div>`).join("");
     $("logout").onclick = async e => { e.preventDefault(); try { await api("logout"); } catch(_){} tok.set(""); ME = null; location.hash = ""; render(); };
   }
@@ -734,7 +737,7 @@ const TEXT_OPT = on => `<label class="check"><input type="checkbox" id="tx"${on 
 
 const LISTS_TEXT = `<p>Registering your account allows you to create two lists of Care Guides.</p>
   <ol><li>A list of the fish you currently have</li><li>A list of the fish you'd like to have (Wishlist)</li></ol>
-  <p>Saltwater tanks also get two coral lists: My Corals and a Coral Wishlist.</p>`;
+  <p>When you add a coral to a saltwater tank, that tank also gets two coral lists: My Corals and a Coral Wishlist.</p>`;
 
 function renderAccount(){
   const [kind, which, wpart] = location.hash.slice(1).split("/");
@@ -910,7 +913,7 @@ function renderAccount(){
 function renderTanks(){
   const box = $("tankedit"); if (!box) return;
   box.innerHTML = `<fieldset class="tanks myt"><legend>My tanks</legend>
-    <p class="tnote">Each tank has its own My Livestock list and Wishlist; saltwater tanks also have My Corals and a Coral Wishlist. Names can be up to ${TANK_MAX} characters. Tank changes save as soon as you tap them.</p>` +
+    <p class="tnote">Each tank has its own My Livestock list and Wishlist; saltwater tanks also get My Corals and a Coral Wishlist once you add a coral. Names can be up to ${TANK_MAX} characters. Tank changes save as soon as you tap them.</p>` +
     ["freshwater","saltwater"].map(w => {
       const list = tanksOf(w);
       return `<p class="waterhead twater">${WATERS[w]}</p>
