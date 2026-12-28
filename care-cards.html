@@ -25,10 +25,14 @@
   .back:hover{color:#fff;text-decoration:underline}
   h1{margin:0 0 4px;font-size:26px;font-weight:800;letter-spacing:.2px}
   .sub{margin:0 0 14px;color:#b9d3e6;font-size:15px}
-  .search{position:relative}
-  .search input{width:100%;font:inherit;font-size:16px;padding:12px 14px 12px 40px;border-radius:10px;border:0;outline:none;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+  .search{position:relative;width:50%;min-width:260px}
+  .search input{width:100%;font:inherit;font-size:16px;padding:12px 40px 12px 40px;border-radius:10px;border:0;outline:none;box-shadow:0 2px 8px rgba(0,0,0,.15)}
   .search input:focus{box-shadow:0 0 0 3px var(--aqua)}
   .search svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);opacity:.5}
+  .search input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;display:none}
+  .search .clear{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:30px;height:30px;border:0;border-radius:50%;background:transparent;color:#5b6b7a;font:600 20px/30px Arial,sans-serif;cursor:pointer;padding:0;display:none}
+  .search .clear:hover{background:rgba(0,0,0,.08)}
+  .search.has-text .clear{display:block}
   main{padding:16px 18px 40px}
   .crumbs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;margin:2px 0 14px;color:var(--muted);min-height:20px}
   .crumbs a{color:var(--navy-2);text-decoration:none;font-weight:600}
@@ -130,7 +134,8 @@
   </div>
     <div class="search">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0b2540" stroke-width="2.5" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-      <input id="q" type="search" placeholder="Search all care guides (e.g. clown, tetra, anubias)" autocomplete="off" aria-label="Search care guides">
+      <input id="q" type="search" placeholder="Search care guides" autocomplete="off" aria-label="Search care guides">
+      <button type="button" class="clear" id="qClear" aria-label="Clear search" title="Clear search">×</button>
     </div>
   <nav class="crumbs" id="crumbs" aria-label="Breadcrumb"></nav>
   <div id="view"></div>
@@ -496,8 +501,10 @@ document.addEventListener("click", e=>{
 $("vClose").onclick = closeCard;
 $("viewer").addEventListener("click", e=>{ if (e.target.id==="viewer") closeCard(); });
 document.addEventListener("keydown", e=>{ if (e.key==="Escape") closeCard(); });
-$("q").addEventListener("input", render);
-window.addEventListener("hashchange", ()=>{ $("q").value=""; render(); window.scrollTo(0,0); });
+const syncClear = () => $("q").parentElement.classList.toggle("has-text", $("q").value.length > 0);
+$("q").addEventListener("input", () => { syncClear(); render(); });
+$("qClear").addEventListener("click", () => { $("q").value = ""; syncClear(); render(); $("q").focus(); });
+window.addEventListener("hashchange", ()=>{ $("q").value=""; syncClear(); render(); window.scrollTo(0,0); });
 
 /* ---------- Start ---------- */
 (async ()=>{
