@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v2026-12-27-c: new care cards include a noindex tag so search engines don't list them -->
 <!-- v2026-12-27-b: added Corals category (Corals-HTML-files repo; no SKU, so Corals labels are name + QR only) -->
 <!-- v2026-12-27-a: care cards show a photo credit line when the photo is listed in photo-credits.csv (CBs-Aquarium-Tools repo) -->
 <!-- CBs-Aquarium-Tools.html — version 2026-08-31-e — sale queue no longer auto-clears on direct-print "success"; cashier must confirm the label actually printed (or retry) before it's dismissed, since Browser Print can report success even when a sleeping printer silently drops the job -->
@@ -144,7 +145,7 @@
 <div class="topbar">
   <h1>CB's Aquarium Tools</h1>
   <div class="sub">CB's Tropical Aquarium — labels &amp; care cards, one shared database</div>
-  <div class="sub" style="opacity:0.7; font-size:0.75rem;">v2026-12-27-b</div>
+  <div class="sub" style="opacity:0.7; font-size:0.75rem;">v2026-12-27-c</div>
 </div>
 
 <div class="app-switcher">
@@ -1709,6 +1710,7 @@ function buildCardHTML(fishName, fields, imageBase64, color) {
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>${escapeHtml(fishName)} \u2014 CB's Tropical Aquarium</title>
 <style>
@@ -2130,6 +2132,7 @@ document.getElementById('cgBatchGenerateAllHtmlBtn').addEventListener('click', a
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="robots" content="noindex">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${cards[i].name}</title>
   <style>
@@ -2329,6 +2332,7 @@ document.getElementById('cgBatchDownloadZipHtmlBtn').addEventListener('click', a
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="robots" content="noindex">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${cards[i].name}</title>
   <style>
