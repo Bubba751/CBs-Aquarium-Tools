@@ -379,10 +379,6 @@ const FIXED_GROUPS = {
   "plants": [
     ["Plants", [""]]   /* one list of every plant, no subcategories */
   ],
-  "corals": [   /* exact card names, split by the Type column of the coral list */
-    ["LPS Corals",  ["Hammer Coral", "Torch Coral", "Frogspawn Coral", "Duncan Coral", "Candy Cane Coral (Trumpet)", "Acan", "Blastomussa", "Favia (Moon Coral)", "Favites (Moon Coral)", "Goniastrea (Honeycomb)", "Open Brain Coral", "Wellsophyllia (Brain)", "Lobo (Lobophyllia)", "Symphyllia (Brain)", "Scolymia (Scoly)", "Chalice (Echinophyllia)", "Chalice (Mycedium)", "Chalice (Oxypora)", "Bubble Coral", "Elegance Coral", "Plate Coral", "Fox Coral", "Pagoda Cup Coral", "Galaxea (Galaxy Coral)", "Cyphastrea", "Goniopora (Flowerpot)", "Alveopora", "Sun Coral"]],
-    ["Soft Corals", ["Zoanthids", "Palythoa", "Mushroom (Discosoma)", "Hairy Mushroom (Rhodactis)", "Ricordea florida", "Ricordea yuma", "Green Star Polyps (GSP)", "Clove Polyps", "Pipe Organ Coral", "Toadstool Leather", "Finger Leather", "Colt Coral", "Cabbage Leather", "Devil's Hand Leather", "Kenya Tree", "Nephthea", "Pulsing Xenia", "Anthelia (Waving Hand)", "Sea Rod (Gorgonian)", "Sea Plume (Gorgonian)"]]
-  ],
   "saltwater-inverts": [
     ["Anemones", ["Anemone"]],
     ["Crabs",    ["Crab"]],
@@ -423,9 +419,50 @@ function bySize(a, b){  // alphabetical, sizes in order
   return an.localeCompare(bn, undefined, {numeric:true}) || as - bs;
 }
 
+/* Corals are grouped by the Type column of the coral database (Corals-HTML-files repo), so new corals sort themselves.
+   CORAL_TYPES_SNAPSHOT is used only if that file can't be read. */
+const CORAL_GROUPS = [["LPS","LPS Corals"],["SPS","SPS Corals"],["Soft","Soft Corals"]];
+const CORAL_CSV = `https://raw.githubusercontent.com/${OWNER}/Corals-HTML-files/main/Corals%20Attributes%20Master/Corals%20Attributes%20Master%20-%20Sheet1.csv`;
+const CORAL_TYPES_SNAPSHOT = {"Hammer Coral": "LPS", "Torch Coral": "LPS", "Frogspawn Coral": "LPS", "Duncan Coral": "LPS", "Candy Cane Coral (Trumpet)": "LPS", "Acan": "LPS", "Blastomussa": "LPS", "Favia (Moon Coral)": "LPS", "Favites (Moon Coral)": "LPS", "Goniastrea (Honeycomb)": "LPS", "Open Brain Coral": "LPS", "Wellsophyllia (Brain)": "LPS", "Lobo (Lobophyllia)": "LPS", "Symphyllia (Brain)": "LPS", "Scolymia (Scoly)": "LPS", "Chalice (Echinophyllia)": "LPS", "Chalice (Mycedium)": "LPS", "Chalice (Oxypora)": "LPS", "Bubble Coral": "LPS", "Elegance Coral": "LPS", "Plate Coral": "LPS", "Fox Coral": "LPS", "Pagoda Cup Coral": "LPS", "Galaxea (Galaxy Coral)": "LPS", "Cyphastrea": "LPS", "Goniopora (Flowerpot)": "LPS", "Alveopora": "LPS", "Sun Coral": "LPS", "Zoanthids": "Soft", "Palythoa": "Soft", "Mushroom (Discosoma)": "Soft", "Hairy Mushroom (Rhodactis)": "Soft", "Ricordea florida": "Soft", "Ricordea yuma": "Soft", "Green Star Polyps (GSP)": "Soft", "Clove Polyps": "Soft", "Pipe Organ Coral": "Soft", "Toadstool Leather": "Soft", "Finger Leather": "Soft", "Colt Coral": "Soft", "Cabbage Leather": "Soft", "Devil's Hand Leather": "Soft", "Kenya Tree": "Soft", "Nephthea": "Soft", "Pulsing Xenia": "Soft", "Anthelia (Waving Hand)": "Soft", "Sea Rod (Gorgonian)": "Soft", "Sea Plume (Gorgonian)": "Soft"};
+let CORAL_TYPES = CORAL_TYPES_SNAPSHOT;
+function parseCsvRows(text){
+  const rows = []; let row = [], f = "", q = false;
+  for (let i = 0; i < text.length; i++){
+    const c = text[i];
+    if (q){ if (c === '"' && text[i+1] === '"'){ f += '"'; i++; } else if (c === '"') q = false; else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ","){ row.push(f); f = ""; }
+    else if (c === "\n" || c === "\r"){ if (c === "\r" && text[i+1] === "\n") i++; row.push(f); f = ""; if (row.some(x => x !== "")) rows.push(row); row = []; }
+    else f += c;
+  }
+  if (f !== "" || row.length){ row.push(f); rows.push(row); }
+  return rows;
+}
+async function fetchCoralTypes(){
+  try{
+    const r = await fetch(CORAL_CSV + "?t=" + Math.floor(Date.now() / 600000));   // refreshed every 10 minutes
+    if (!r.ok) return;
+    const rows = parseCsvRows(await r.text()), h = rows[0].map(x => x.trim());
+    const ni = h.indexOf("Common Name"), ti = h.indexOf("Type");
+    if (ni < 0 || ti < 0) return;
+    const m = {};
+    for (const row of rows.slice(1)) if (row[ni]) m[row[ni].replace(/\s+/g, " ").trim()] = (row[ti] || "").trim();
+    CORAL_TYPES = Object.assign({}, CORAL_TYPES_SNAPSHOT, m);
+  }catch(e){}
+}
+
 function build(lists){
   for (const cat of CATEGORIES){
     const files = (lists[cat.repo]||[]).filter(f => !SKIP.has(f));
+    if (cat.slug === "corals"){
+      const typeOf = f => { const t = (CORAL_TYPES[f] || "").toLowerCase(); const g = CORAL_GROUPS.find(([k]) => k.toLowerCase() === t); return g ? g[1] : "Other Corals"; };
+      const groups = [...CORAL_GROUPS.map(g => g[1]), "Other Corals"].map(name => ({
+        slug: slugify(name), name,
+        cards: files.filter(f => typeOf(f) === name).map(f => ({file:f, label:f, full:f, repo:cat.repo})).sort(bySize)
+      })).filter(g => g.cards.length);
+      DATA[cat.slug] = {groups, total: files.length};
+      continue;
+    }
     if (FIXED_GROUPS[cat.slug]){
       const starts = (f, p) => p === "" || f === p || f.startsWith(p + " ");
       const groups = FIXED_GROUPS[cat.slug].map(([name, prefixes]) => ({
@@ -1050,7 +1087,7 @@ window.addEventListener("hashchange", ()=>{ $("q").value=""; render(); window.sc
 
 /* ---------- Start ---------- */
 (async ()=>{
-  const [{lists, live}] = await Promise.all([fetchLists(), loadMe()]);
+  const [{lists, live}] = await Promise.all([fetchLists(), loadMe(), fetchCoralTypes()]);
   build(lists);
   render();
   // If GitHub could not be reached, the built-in snapshot is used silently.
