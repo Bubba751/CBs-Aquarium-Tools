@@ -153,6 +153,15 @@
   }
   .acct .tankrow{display:flex;flex-wrap:wrap;gap:6px 22px}
   .acct .tank .tname{font-size:13px;font-weight:700;color:#cfd6e2;margin-top:2px}
+  .acct .ttrash{background:none;border:0;padding:2px 4px;margin-left:6px;color:#8b97ab;cursor:pointer;vertical-align:-2px;border-radius:6px;line-height:0}
+  .acct .ttrash:hover,.acct .ttrash:focus-visible{color:#ff8a80;background:rgba(255,255,255,.08)}
+  .acct .tank.tconfirm{background:rgba(255,255,255,.06);border:1px solid #3a4560;border-radius:10px;padding:8px 10px;max-width:340px}
+  .acct .tank .tq{margin:4px 0 6px;font-size:14px;color:#e8edf5}
+  .acct .tank .tq a{color:#7fd3e6}
+  .acct .tank .tqb{display:flex;gap:8px}
+  .acct .tank .tqb button{font:inherit;font-size:13px;font-weight:700;border-radius:8px;padding:6px 12px;cursor:pointer;border:1px solid #c9dbe6;background:#fff;color:#33404d}
+  .acct .tank .tqb .tyes{background:#c0392b;border-color:#c0392b;color:#fff}
+  .acct .tank .tqb .spin{display:inline-block;width:11px;height:11px;margin:0 6px -1px 0;border:2px solid rgba(255,255,255,.5);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
   .acct .tank .lists{margin-top:0;gap:4px 14px}
   .acct .tank .lists a{font-size:16px}
   .form .myt .tnote{font-size:13px;color:#9aa6b8;margin:2px 0 8px}
@@ -725,9 +734,34 @@ function drawAcctBox(){
     if (ME) tok.tanks(tanks);
     box.innerHTML = `<div class="who"><span><b class="alias">${esc(alias)}</b> <a href="#acct/edit" class="editp">Edit Profile</a></span><a href="#" id="logout" class="logout">Log out</a></div>` +
       Object.keys(WATERS).map(w => `<div class="water">${WATERS[w]}</div><div class="tankrow">` +
-        tanks.filter(t => t.water === w).map(t => `<div class="tank"><div class="tname">${esc(t.name)}</div>
+        tanks.filter(t => t.water === w).map(t => `<div class="tank" data-tank="${esc(t.id)}"><div class="tname">${esc(t.name)}${ME ? `<button type="button" class="ttrash" data-trash="${esc(t.id)}" aria-label="Delete tank ${esc(t.name)}" title="Delete tank"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button>` : ""}</div>
           <div class="lists">${shownLists(t).map((l, i) => `<a href="#mylist/${l}/${esc(t.id)}">${i + 1}. ${LIST_NAMES[l]}${n(l, t.id)}</a>`).join("")}</div></div>`).join("") +
         `</div>`).join("");
+    // Trash can beside each tank name: asks "Delete this tank?" first; the last tank of a water type can only be renamed
+    box.querySelectorAll("[data-trash]").forEach(b => b.onclick = () => {
+      const t = tankById(b.dataset.trash), card = b.closest(".tank");
+      if (!t || !card) return;
+      const n = tankLists(t.water).reduce((k, l) => k + itemsIn(l, t.id).length, 0);
+      const only = ME.tanks.filter(x => x.water === t.water).length < 2;
+      card.classList.add("tconfirm");
+      card.innerHTML = only
+        ? `<div class="tname">${esc(t.name)}</div><p class="tq">This is your only ${WATERS[t.water]} tank, so it can't be deleted. You can rename it in <a href="#acct/edit">Edit Profile</a>.</p><div class="tqb"><button type="button" class="tno">OK</button></div>`
+        : `<div class="tname">${esc(t.name)}</div><p class="tq">Delete this tank${n ? ` and the ${n} guide${n > 1 ? "s" : ""} on its lists` : ""}? This can't be undone.</p><div class="tqb"><button type="button" class="tyes">Yes, delete</button><button type="button" class="tno">No</button></div>`;
+      card.querySelector(".tno").onclick = drawAcctBox;
+      card.querySelector(".tno").focus();
+      const y = card.querySelector(".tyes");
+      if (y) y.onclick = async () => {
+        card.querySelectorAll("button").forEach(x => x.disabled = true);
+        y.innerHTML = `<span class="spin"></span>Deleting`;
+        try {
+          const j = await api("tankDelete", {id:t.id});
+          if (!j.ok) { alert(j.error); drawAcctBox(); return; }
+          ME = j;
+          if (location.hash.indexOf("/" + t.id) > -1) { location.hash = ""; }   // was looking at that tank's list
+          render();
+        } catch(_) { alert("Couldn't reach CB's. Please try again."); drawAcctBox(); }
+      };
+    });
     $("logout").onclick = async e => { e.preventDefault(); try { await api("logout"); } catch(_){} tok.set(""); ME = null; location.hash = ""; render(); };
   }
 }
