@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- CB's Stock Scan — staff page for counting in-stock livestock by category. v2027-01-01-g: friendlier Finish count question -->
+<!-- CB's Stock Scan — staff page for counting in-stock livestock by category. v2027-01-01-h: Start new count asks whether to delete the current in-stock list or add to it -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -172,12 +172,16 @@ async function drawHome(){
         <div class="cat"><h2>${CATS[k].title}</h2>${c.open ? `<span class="pill open">Count in progress</span>` : `<span class="pill">${c.inStock || 0} in stock</span>`}</div>
         <p class="muted">${esc(CATS[k].note)}</p>
         <p class="muted">${c.last ? "Last counted " + esc(c.last) : "Not counted yet"}</p>
-        ${c.open ? `<button class="btn orange" data-start="${k}">Resume scanning (${(c.openItems||[]).length} scanned)</button>`
-          : c.inStock ? `<button class="btn orange" data-start="${k}" data-reopen="1">Add to last count (${c.inStock} in stock)</button>` : ""}
-        ${S.restart === k
-          ? `<div class="confirm"><p><b>Start over?</b> The ${(c.openItems||[]).length} fish scanned in the count in progress are discarded. The ${CATS[k].title} in-stock list stays as it was until the new count is finished.</p>
+        ${c.open ? `<button class="btn orange" data-start="${k}">Resume scanning (${(c.openItems||[]).length} scanned)</button>` : ""}
+        ${S.restart === k && c.open
+          ? `<div class="confirm"><p><b>Start over?</b> The ${(c.openItems||[]).length} fish scanned in the count in progress are discarded. The ${CATS[k].title} in-stock list stays as it was until the new count is saved.</p>
              <div class="row"><button class="btn danger" data-restart-yes="${k}">Yes, start over</button><button class="btn ghost" data-restart-no>No</button></div></div>`
-          : `<button class="btn ${c.open ? "ghost" : "primary"}" ${c.open ? `data-restart="${k}"` : `data-start="${k}"`}>Start new count</button>`}
+          : S.restart === k
+          ? `<div class="confirm"><p><b>Delete the current ${CATS[k].title} in-stock list?</b> It has ${c.inStock} fish from the last count${c.last ? " (" + esc(c.last) + ")" : ""}.</p>
+             <button class="btn orange" data-start="${k}">Yes, delete it and start from zero</button>
+             <button class="btn primary" data-start="${k}" data-reopen="1">No, keep it and add to it</button>
+             <p class="muted" style="margin-top:10px">Either way, the list only changes when you save the new count. <button class="link" data-restart-no>Cancel</button></p></div>`
+          : `<button class="btn ${c.open ? "ghost" : "primary"}" ${c.open || c.inStock ? `data-restart="${k}"` : `data-start="${k}"`}>Start new count</button>`}
       </div>`;
     }).join("")}`;
   S.msg = null;
@@ -236,7 +240,7 @@ function drawCount(){
     </div>`;
   }
   const confirmHtml = S.confirm === "finish"
-    ? `<div class="confirm"><p><b>Done with all the ${cat.title} tanks?</b> This saves the ${S.items.length} fish you scanned as the ${cat.title} in-stock list. If you missed a tank, you can add it later with <b>Add to last count</b>.</p>
+    ? `<div class="confirm"><p><b>Done with all the ${cat.title} tanks?</b> This saves the ${S.items.length} fish you scanned as the ${cat.title} in-stock list. If you missed a tank, tap <b>Start new count</b> later and choose <b>No, keep it and add to it</b>.</p>
        <div class="row"><button class="btn orange" id="finishYes">Yes, save count</button><button class="btn ghost" id="confirmNo">Keep scanning</button></div></div>`
     : S.confirm === "cancel"
     ? `<div class="confirm"><p><b>Cancel this count?</b> The ${S.items.length} scanned item${S.items.length === 1 ? "" : "s"} are discarded and the ${cat.title} in-stock list stays as it was.</p>
