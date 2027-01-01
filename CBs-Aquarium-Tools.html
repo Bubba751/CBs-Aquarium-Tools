@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v2027-01-01-c: label PDF opens at Actual Size -->
 <!-- v2027-01-01-b: Label Picker has a Save as PDF button: one label-size page (2.25"x1.25") per label, same layout as the Zebra labels -->
 <!-- v2027-01-01-a: test sheet labels now match the printed Zebra label layout (2.25"x1.25", same QR and barcode positions), so the barcode no longer covers a QR corner -->
 <!-- v2026-12-27-c: new care cards include a noindex tag so search engines don't list them -->
@@ -948,6 +949,7 @@ function lpSaveLabelsPdf() {
   const D = 1 / 203;   // inches per printer dot
   const { jsPDF } = window.jspdf;
   const pdf = new jsPDF({ unit: 'in', format: [2.25, 1.25], orientation: 'landscape' });
+  pdf.setDisplayMode(1, 'continuous');   // open at Actual Size (100%) instead of zoomed to fill the window
   const scratch = document.createElement('div');
   scratch.style.display = 'none';
   document.body.appendChild(scratch);
