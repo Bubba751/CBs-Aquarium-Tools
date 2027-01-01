@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- CB's Stock Scan — staff page for counting in-stock livestock by category. v2027-01-01-e: Add to last count reopens a finished count -->
+<!-- CB's Stock Scan — staff page for counting in-stock livestock by category. v2027-01-01-f: finish shows tanks scanned and minutes taken; hint mentions sold-out dots -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -220,7 +220,7 @@ function drawCount(){
     const addable = S.found.filter(f => f.g && f.g.cat === S.category && !have.has(f.g.url)).length;
     foundHtml = `<div class="card">
       <h2>${S.found.length ? `${S.found.length} label${S.found.length > 1 ? "s" : ""} found` : "No labels found"}</h2>
-      ${S.found.length ? `${addable ? `<p class="muted">Uncheck any label that belongs to a neighbouring tank.</p>` : ""}<div class="found">${rows}</div>`
+      ${S.found.length ? `${addable ? `<p class="muted">Uncheck any fish marked sold out (black dot) or from a neighbouring tank.</p>` : ""}<div class="found">${rows}</div>`
         : `<p class="muted">Move a little closer so the labels fill more of the picture, hold steady, and avoid glare on the glass.</p>`}
       ${addable ? `<button class="btn primary" id="addFound">Add ${addable === 1 ? "this fish" : "checked fish"}</button>`
         : S.found.length ? (() => {
@@ -307,7 +307,9 @@ async function endCount(action, btn){
     if (!j.ok) { S.msg = {err:true, text:j.error}; S.confirm = null; return render(); }
     const title = CATS[S.category].title;
     S = {cats:j.cats, count:null, items:[], found:null, confirm:null,
-         msg:{text: action === "stockFinish" ? `${title} count saved: ${j.finished} in stock.` : `${title} count cancelled. Nothing was changed.`}};
+         msg:{text: action === "stockFinish"
+           ? `${title} count saved: ${j.finished} in stock.` + (j.pictures ? ` ${j.pictures} tank${j.pictures === 1 ? "" : "s"} scanned` + (j.minutes ? ` in ${j.minutes} minute${j.minutes === 1 ? "" : "s"} (start to finish, including breaks).` : ".") : "")
+           : `${title} count cancelled. Nothing was changed.`}};
     render();
   } catch(e){ if (e.message === "expired") return; S.msg = {err:true, text:"Couldn't reach CB's. Try again."}; S.confirm = null; render(); }
 }
