@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v2027-01-01-b: Label Picker has a Save as PDF button: one label-size page (2.25"x1.25") per label, same layout as the Zebra labels -->
 <!-- v2027-01-01-a: test sheet labels now match the printed Zebra label layout (2.25"x1.25", same QR and barcode positions), so the barcode no longer covers a QR corner -->
 <!-- v2026-12-27-c: new care cards include a noindex tag so search engines don't list them -->
 <!-- v2026-12-27-b: added Corals category (Corals-HTML-files repo; no SKU, so Corals labels are name + QR only) -->
@@ -229,6 +230,8 @@
     <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
       <button class="btn generate" id="lpGenerateBtn" disabled>Print All Labels</button>
       <button class="btn" id="lpGenerateValidBtn" disabled>Print Valid Rows Only</button>
+      <div style="flex-basis:100%; height:0;"></div>
+      <button class="btn" id="lpSavePdfBtn" disabled title="Each label on its own 2.25 x 1.25 inch page, laid out like the printed label">Save as PDF</button>
     </div>
   </div>
   <div class="status-msg" id="lpStatusMsg"></div>
@@ -769,6 +772,7 @@ function lpRenderRightList() {
   document.getElementById('lpSelectedCount').textContent = lpSelected.length;
   document.getElementById('lpGenerateBtn').disabled = lpSelected.length === 0;
   document.getElementById('lpGenerateValidBtn').disabled = lpSelected.length === 0;
+  document.getElementById('lpSavePdfBtn').disabled = lpSelected.length === 0;
   document.getElementById('lpBuildTestSheetBtn').disabled = lpSelected.length === 0;
   const totalLabels = lpSelected.reduce((sum, f) => sum + f.qty, 0);
   document.getElementById('lpTotalLabelsNote').textContent = lpSelected.length > 0 ? (totalLabels + ' label(s) total, counting copies') : '';
@@ -927,6 +931,80 @@ function lpDownloadZplPromptAndSave(content, blockCount, itemCount, skippedNote,
 
 document.getElementById('lpGenerateBtn').addEventListener('click', () => lpGenerateZplFile(false));
 document.getElementById('lpGenerateValidBtn').addEventListener('click', () => lpGenerateZplFile(true));
+document.getElementById('lpSavePdfBtn').addEventListener('click', lpSaveLabelsPdf);
+
+/* Save the selected labels as a PDF: one 2.25" x 1.25" page per label (quantities included), drawn from the
+   same positions as lpBuildZPL (203 dots per inch) with vector QR codes and barcodes, so it prints sharp on the
+   Zebra (through its Windows driver) or any printer at 100% / Actual size. */
+function lpSaveLabelsPdf() {
+  if (!window.jspdf || typeof QRCode === 'undefined' || typeof JsBarcode === 'undefined') {
+    lpShowStatus('The PDF, QR or barcode tools did not load (needs an internet connection). Please check your connection and try again.', 'error');
+    return;
+  }
+  const labels = [];
+  lpSelected.filter(f => f.url).forEach(f => { for (let i = 0; i < (f.qty || 1); i++) labels.push(f); });
+  if (labels.length === 0) { lpShowStatus('None of the selected items have a QR link, so there is nothing to save.', 'error'); return; }
+
+  const D = 1 / 203;   // inches per printer dot
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF({ unit: 'in', format: [2.25, 1.25], orientation: 'landscape' });
+  const scratch = document.createElement('div');
+  scratch.style.display = 'none';
+  document.body.appendChild(scratch);
+  const skipped = [];
+
+  labels.forEach((f, n) => {
+    if (n > 0) pdf.addPage([2.25, 1.25], 'landscape');
+    pdf.setFillColor(0, 0, 0); pdf.setTextColor(0, 0, 0);
+
+    // Name: ^FO10,15 ^A0N,22,20 ^FB270 (2 lines, 3 when there is no SKU)
+    pdf.setFont('helvetica', 'bold'); pdf.setFontSize(22 * D * 72 * 0.98);
+    const lines = pdf.splitTextToSize(f.name.toUpperCase(), 270 * D).slice(0, f.sku ? 2 : 3);
+    pdf.text(lines, 10 * D, 15 * D, { baseline: 'top', lineHeightFactor: 1.05 });
+
+    // QR: ^FO285,10 ^BQN,2,3 with error correction M (3 dots per module)
+    scratch.innerHTML = '';
+    let qr;
+    try { qr = new QRCode(scratch, { text: f.url, width: 64, height: 64, correctLevel: QRCode.CorrectLevel.M }); } catch (e) { qr = null; }
+    const m = qr && qr._oQRCode;
+    if (m && m.getModuleCount) {
+      const count = m.getModuleCount(), cell = 3 * D;
+      for (let r = 0; r < count; r++) {
+        let c = 0;
+        while (c < count) {
+          if (!m.isDark(r, c)) { c++; continue; }
+          let run = c; while (run < count && m.isDark(r, run)) run++;
+          pdf.rect(285 * D + c * cell, 10 * D + r * cell, (run - c) * cell, cell, 'F');
+          c = run;
+        }
+      }
+    } else skipped.push(f.name);
+
+    if (f.sku) {
+      // SKU text: ^FO10,68 ^A0N,18,16
+      pdf.setFont('helvetica', 'normal'); pdf.setFontSize(18 * D * 72 * 0.98);
+      pdf.text(String(f.sku), 10 * D, 68 * D, { baseline: 'top' });
+      // Barcode: ^FO10,150 ^BY2 ^BCN,70 (Code 128, 2 dots per bar module)
+      if (f.barcode !== false) {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        try {
+          JsBarcode(svg, String(f.sku), { format: 'CODE128', displayValue: false, width: 1, height: 70, margin: 0 });
+          svg.querySelectorAll('rect').forEach(rc => {
+            const x = parseFloat(rc.getAttribute('x')) || 0, w = parseFloat(rc.getAttribute('width')) || 0;
+            const h = parseFloat(rc.getAttribute('height')) || 0;
+            if (w > 0 && h >= 60 && rc.getAttribute('style') !== 'fill:#ffffff;') pdf.rect(10 * D + x * 2 * D, 150 * D, w * 2 * D, 70 * D, 'F');
+          });
+        } catch (e) { /* SKU can't be encoded in Code 128: the SKU text still shows */ }
+      }
+    }
+  });
+  scratch.remove();
+
+  const d = new Date(), stamp = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  pdf.save('CBs-Labels-' + stamp + '.pdf');
+  lpShowStatus('Saved ' + labels.length + ' label(s) as a PDF, one label per 2.25 x 1.25 inch page. Print at 100% / Actual size.' +
+    (skipped.length ? ' QR code could not be made for: ' + skipped.join(', ') + '.' : ''), skipped.length ? 'error' : 'success');
+}
 
 // ===== Quick Print: fast multi-item label queue for point-of-sale use =====
 let qpQueue = []; // { name, url } entries for this sale
