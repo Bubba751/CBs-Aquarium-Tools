@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- CB's Stock Scan — staff page for counting in-stock livestock by category. v2027-01-01-f: finish shows tanks scanned and minutes taken; hint mentions sold-out dots -->
+<!-- CB's Stock Scan — staff page for counting in-stock livestock by category. v2027-01-01-g: friendlier Finish count question -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -236,8 +236,8 @@ function drawCount(){
     </div>`;
   }
   const confirmHtml = S.confirm === "finish"
-    ? `<div class="confirm"><p><b>Replace the ${cat.title} in-stock list with these ${S.items.length} item${S.items.length === 1 ? "" : "s"}?</b> Anything not scanned in this count is treated as sold out.</p>
-       <div class="row"><button class="btn orange" id="finishYes">Yes, finish</button><button class="btn ghost" id="confirmNo">Not yet</button></div></div>`
+    ? `<div class="confirm"><p><b>Done with all the ${cat.title} tanks?</b> This saves the ${S.items.length} fish you scanned as the ${cat.title} in-stock list. If you missed a tank, you can add it later with <b>Add to last count</b>.</p>
+       <div class="row"><button class="btn orange" id="finishYes">Yes, save count</button><button class="btn ghost" id="confirmNo">Keep scanning</button></div></div>`
     : S.confirm === "cancel"
     ? `<div class="confirm"><p><b>Cancel this count?</b> The ${S.items.length} scanned item${S.items.length === 1 ? "" : "s"} are discarded and the ${cat.title} in-stock list stays as it was.</p>
        <div class="row"><button class="btn danger" id="cancelYes">Yes, cancel</button><button class="btn ghost" id="confirmNo">No</button></div></div>` : "";
