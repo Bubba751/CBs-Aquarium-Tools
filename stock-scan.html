@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- CB's Stock Scan — staff page for counting in-stock livestock by category. v2027-01-01-b: clearer result when a picture has nothing new to add -->
+<!-- CB's Stock Scan — staff page for counting in-stock livestock by category. v2027-01-01-c: says which fish are already added when a picture has nothing new -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -200,11 +200,17 @@ function drawCount(){
     const addable = S.found.filter(f => f.g && f.g.cat === S.category && !have.has(f.g.url)).length;
     foundHtml = `<div class="card">
       <h2>${S.found.length ? `${S.found.length} label${S.found.length > 1 ? "s" : ""} found` : "No labels found"}</h2>
-      ${S.found.length ? `<p class="muted">Uncheck any label that belongs to a neighbouring tank.</p><div class="found">${rows}</div>`
+      ${S.found.length ? `${addable ? `<p class="muted">Uncheck any label that belongs to a neighbouring tank.</p>` : ""}<div class="found">${rows}</div>`
         : `<p class="muted">Move a little closer so the labels fill more of the picture, hold steady, and avoid glare on the glass.</p>`}
       ${addable ? `<button class="btn primary" id="addFound">Add ${addable === 1 ? "this fish" : "checked fish"}</button>`
-        : S.found.length ? `<p class="muted"><b>Nothing new to add.</b> ${S.found.some(f => f.g && have.has(f.g.url)) ? "These fish are already counted. " : ""}${S.found.some(f => f.g && f.g.cat !== S.category) ? `Labels from another category are left out of this ${cat.title} count. ` : ""}</p>
-           <button class="btn primary" id="dropFound">Next tank</button>` : ""}
+        : S.found.length ? (() => {
+            const done = S.found.filter(f => f.g && have.has(f.g.url)).map(f => f.g.name);
+            const other = S.found.some(f => f.g && f.g.cat !== S.category);
+            const names = done.length === 1 ? done[0] : done.length === 2 ? done.join(" and ") : done.length ? done.slice(0, -1).join(", ") + " and " + done[done.length - 1] : "";
+            return (done.length ? `<div class="ok">✓ Already added: ${esc(names)} ${done.length === 1 ? "is" : "are"} already in this count. Nothing more to do for this tank.</div>` : "")
+              + (other ? `<p class="muted">Labels from another category are left out of this ${cat.title} count.</p>` : "")
+              + (!done.length && !other ? `<p class="muted">Nothing new to add.</p>` : "");
+          })() + `<button class="btn primary" id="dropFound">Next tank</button>` : ""}
       <button class="btn ghost" id="scanAgain">Scan again</button>
       ${addable ? `<button class="btn ghost" id="dropFound">Skip this tank</button>` : ""}
     </div>`;
