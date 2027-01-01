@@ -1,0 +1,291 @@
+<!doctype html>
+<!-- CB's Stock Scan — staff page for counting in-stock livestock by category. v2027-01-01-a -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Stock Scan">
+<meta name="theme-color" content="#0a0d1f">
+<title>Stock Scan — CB's Tropical Aquarium</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:#0a0d1f;color:#e8edf5;-webkit-text-size-adjust:100%}
+  header{padding:14px 18px 10px;border-bottom:1px solid #1d2440;display:flex;align-items:center;justify-content:space-between;gap:10px}
+  header h1{margin:0;font-size:20px}
+  header small{display:block;color:#8b97ab;font-size:12px;font-weight:600;margin-top:2px}
+  main{max-width:560px;margin:0 auto;padding:16px 16px 120px}
+  .card{background:#121934;border:1px solid #232c4d;border-radius:14px;padding:16px;margin-bottom:14px}
+  h2{margin:0 0 6px;font-size:22px}
+  p{margin:6px 0;line-height:1.4}
+  .muted{color:#9aa6bb;font-size:14px}
+  .btn{display:block;width:100%;font:inherit;font-size:17px;font-weight:800;border-radius:12px;padding:14px;border:0;cursor:pointer;margin-top:10px;text-align:center}
+  .btn.primary{background:#0099B0;color:#fff}
+  .btn.orange{background:#D35A0F;color:#fff}
+  .btn.ghost{background:transparent;color:#cfd6e2;border:1px solid #3a4560}
+  .btn.danger{background:transparent;color:#ff8a80;border:1px solid #6b3a40}
+  .btn:disabled{opacity:.5}
+  .link{background:none;border:0;color:#7fd3e6;font:inherit;font-size:14px;text-decoration:underline;cursor:pointer;padding:0}
+  input[type=password],input[type=tel]{width:100%;font-size:24px;letter-spacing:6px;text-align:center;padding:12px;border-radius:12px;border:1px solid #3a4560;background:#0a0d1f;color:#fff}
+  .cat{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .cat h2{font-size:20px;margin:0}
+  .pill{font-size:12px;font-weight:800;border-radius:20px;padding:3px 9px;background:#1d2b4a;color:#9fd9e6;white-space:nowrap}
+  .pill.open{background:#4a2a10;color:#ffb27a}
+  .err{background:#3a1518;border:1px solid #6b3a40;color:#ffb4ab;border-radius:10px;padding:10px 12px;margin:10px 0;font-size:15px}
+  .ok{background:#0f3329;border:1px solid #1f6b55;color:#a8f0d8;border-radius:10px;padding:10px 12px;margin:10px 0;font-size:15px}
+  .big{font-size:40px;font-weight:900;line-height:1}
+  .found label{display:flex;align-items:flex-start;gap:12px;padding:12px 4px;border-bottom:1px solid #232c4d;font-size:17px}
+  .found label:last-child{border-bottom:0}
+  .found input{width:24px;height:24px;flex:0 0 auto;accent-color:#0099B0;margin-top:1px}
+  .found .note{display:block;font-size:13px;color:#ffb27a;margin-top:2px}
+  .found .note.dim{color:#8b97ab}
+  ul.items{list-style:none;margin:0;padding:0}
+  ul.items li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 2px;border-bottom:1px solid #232c4d;font-size:16px}
+  ul.items li:last-child{border-bottom:0}
+  ul.items button{background:none;border:1px solid #3a4560;color:#cfd6e2;border-radius:8px;font-size:13px;padding:5px 9px;cursor:pointer;flex:0 0 auto}
+  .bar{position:fixed;left:0;right:0;bottom:0;background:#0a0d1f;border-top:1px solid #1d2440;padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+  .bar .inner{max-width:560px;margin:0 auto;display:flex;gap:10px}
+  .bar .btn{margin-top:0}
+  .spin{display:inline-block;width:16px;height:16px;margin:0 8px -2px 0;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .hide{display:none !important}
+  .confirm{background:#1a1f3a;border:1px solid #c0392b;border-radius:12px;padding:12px;margin-top:10px}
+  .confirm .row{display:flex;gap:10px}
+  .confirm .btn{margin-top:8px}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Stock Scan</h1><small>CB's Tropical Aquarium · staff only</small></div>
+  <button class="link hide" id="signout" type="button">Sign out</button>
+</header>
+<main id="app"></main>
+<div class="bar hide" id="bar"><div class="inner" id="barInner"></div></div>
+<input type="file" id="photo" accept="image/*" capture="environment" class="hide">
+
+<script src="https://cdn.jsdelivr.net/npm/zxing-wasm@2.2.4/dist/iife/reader/index.js"></script>
+<script>
+const API_URL = "https://script.google.com/macros/s/AKfycbzkCHCl9yYz4gJklndJ7HSfAI4wN4foYeGqkVjHhit935hooY4HISx2yyejSm7hlgAk/exec";
+const CATS = {
+  freshwater: {title:"Freshwater", note:"Freshwater fish, freshwater inverts, pond fish and plants",
+               repos:["freshwater-fish-html-files-v3","freshwater-inverts-html-files","pond-fish-html-files","plants"]},
+  saltwater:  {title:"Saltwater",  note:"Saltwater fish and saltwater inverts",
+               repos:["saltwater-html-files","saltwater-inverts-html-files"]},
+  corals:     {title:"Corals",     note:"Corals", repos:["corals-html-files"]}
+};
+const $ = id => document.getElementById(id);
+const app = $("app");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const store = {
+  get(){ try { return localStorage.getItem("cbsStaff") || ""; } catch(e){ return ""; } },
+  set(v){ try { v ? localStorage.setItem("cbsStaff", v) : localStorage.removeItem("cbsStaff"); } catch(e){} }
+};
+let S = {cats:null, count:null, category:null, items:[], found:null, busy:false, msg:null, confirm:null};
+
+async function api(action, data){
+  const res = await fetch(API_URL, {method:"POST", body:JSON.stringify(Object.assign({action, staff:store.get()}, data||{}))});
+  const j = await res.json();
+  if (j && j.expired) { store.set(""); S = {cats:null, count:null, items:[], found:null, msg:{err:true, text:j.error}}; render(); throw new Error("expired"); }
+  return j;
+}
+
+/* ---------- reading a label's QR code ---------- */
+function guideOf(text){
+  const m = /^https?:\/\/bubba751\.github\.io\/([^\/?#]+)\/([^\/?#]+)\.html/i.exec(String(text||"").trim());
+  if (!m) return null;
+  const repo = m[1].toLowerCase();
+  const cat = Object.keys(CATS).find(k => CATS[k].repos.includes(repo));
+  if (!cat) return null;
+  let name; try { name = decodeURIComponent(m[2].replace(/\+/g," ")); } catch(e){ return null; }
+  return {cat, name, url:`https://bubba751.github.io/${m[1]}/${encodeURIComponent(name)}.html`};
+}
+async function loadImage(file){
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image(); img.src = url; await img.decode(); return img;
+  } finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
+}
+function pixels(img, maxSide){
+  const k = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+  const w = Math.round(img.naturalWidth * k), h = Math.round(img.naturalHeight * k);
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const ctx = c.getContext("2d", {willReadFrequently:true}); ctx.drawImage(img, 0, 0, w, h);
+  return ctx.getImageData(0, 0, w, h);
+}
+async function readLabels(file){
+  const img = await loadImage(file);
+  const opts = {formats:["QRCode"], maxNumberOfSymbols:12, tryHarder:true};
+  const texts = new Set();
+  const full = Math.max(img.naturalWidth, img.naturalHeight);
+  for (const side of full > 2400 ? [2400, full] : [full]) {   // quick pass, then full detail for small labels
+    const r = await ZXingWASM.readBarcodes(pixels(img, side), opts);
+    r.filter(x => x.isValid).forEach(x => texts.add(x.text));
+  }
+  return [...texts];
+}
+
+/* ---------- screens ---------- */
+function bar(html){ $("barInner").innerHTML = html; $("bar").classList.toggle("hide", !html); }
+function msgHtml(){ return S.msg ? `<div class="${S.msg.err ? "err" : "ok"}">${esc(S.msg.text)}</div>` : ""; }
+
+function render(){
+  $("signout").classList.toggle("hide", !store.get());
+  if (!store.get()) return drawPin();
+  if (S.count) return drawCount();
+  return drawHome();
+}
+
+function drawPin(){
+  bar("");
+  app.innerHTML = `<div class="card">
+    <h2>Staff PIN</h2>
+    <p class="muted">Enter the staff PIN to count stock. You stay signed in on this phone for 12 hours.</p>
+    ${msgHtml()}
+    <form id="pinForm"><input type="password" id="pin" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="8" aria-label="Staff PIN" autofocus>
+    <button class="btn primary" id="pinGo">Sign in</button></form>
+  </div>`;
+  $("pinForm").onsubmit = async e => {
+    e.preventDefault();
+    const b = $("pinGo"); b.disabled = true; b.innerHTML = `<span class="spin"></span>Checking`;
+    try {
+      const res = await fetch(API_URL, {method:"POST", body:JSON.stringify({action:"stockLogin", pin:$("pin").value})});
+      const j = await res.json();
+      if (!j.ok) { S.msg = {err:true, text:j.error}; return drawPin(); }
+      store.set(j.staff); S = {cats:j.cats, count:null, items:[], found:null, msg:null}; render();
+    } catch(_) { S.msg = {err:true, text:"Couldn't reach CB's. Check the phone's internet connection."}; drawPin(); }
+  };
+}
+
+async function drawHome(){
+  bar("");
+  if (!S.cats) {
+    app.innerHTML = `<p class="muted"><span class="spin"></span>Loading…</p>`;
+    try { const j = await api("stockStatus"); if (!j.ok) throw new Error(j.error); S.cats = j.cats; }
+    catch(e){ if (e.message !== "expired") app.innerHTML = `<div class="err">Couldn't load. ${esc(e.message)}</div><button class="btn ghost" onclick="S.cats=null;render()">Try again</button>`; return; }
+  }
+  app.innerHTML = `${msgHtml()}
+    <p class="muted" style="margin:0 0 12px">Count one category after its delivery. Finishing a count replaces only that category's in-stock list.</p>
+    ${Object.keys(CATS).map(k => {
+      const c = S.cats[k] || {};
+      return `<div class="card">
+        <div class="cat"><h2>${CATS[k].title}</h2>${c.open ? `<span class="pill open">Count in progress</span>` : `<span class="pill">${c.inStock || 0} in stock</span>`}</div>
+        <p class="muted">${esc(CATS[k].note)}</p>
+        <p class="muted">${c.last ? "Last counted " + esc(c.last) : "Not counted yet"}</p>
+        <button class="btn ${c.open ? "orange" : "primary"}" data-start="${k}">${c.open ? `Continue count (${(c.openItems||[]).length} scanned)` : "Start new count"}</button>
+      </div>`;
+    }).join("")}`;
+  S.msg = null;
+  app.querySelectorAll("[data-start]").forEach(b => b.onclick = async () => {
+    b.disabled = true; b.innerHTML = `<span class="spin"></span>Starting`;
+    try {
+      const j = await api("stockStart", {category:b.dataset.start});
+      if (!j.ok) { S.msg = {err:true, text:j.error}; return drawHome(); }
+      S.count = j.count; S.category = j.category; S.items = j.items || []; S.found = null; S.confirm = null; render();
+    } catch(e){ if (e.message !== "expired") { S.msg = {err:true, text:"Couldn't reach CB's. Try again."}; drawHome(); } }
+  });
+}
+
+function drawCount(){
+  const cat = CATS[S.category];
+  const have = new Set(S.items.map(i => i.url));
+  let foundHtml = "";
+  if (S.found) {
+    const rows = S.found.map((f, i) => {
+      if (!f.g) return `<label><input type="checkbox" disabled><span>Not a CB's care guide label<span class="note dim">${esc(f.text.slice(0, 60))}</span></span></label>`;
+      if (have.has(f.g.url)) return `<label><input type="checkbox" disabled checked><span>${esc(f.g.name)}<span class="note dim">Already counted</span></span></label>`;
+      if (f.g.cat !== S.category) return `<label><input type="checkbox" disabled><span>${esc(f.g.name)}<span class="note">${CATS[f.g.cat].title} label, not part of this count</span></span></label>`;
+      return `<label><input type="checkbox" data-f="${i}" checked><span>${esc(f.g.name)}</span></label>`;
+    }).join("");
+    const addable = S.found.filter(f => f.g && f.g.cat === S.category && !have.has(f.g.url)).length;
+    foundHtml = `<div class="card">
+      <h2>${S.found.length ? `${S.found.length} label${S.found.length > 1 ? "s" : ""} found` : "No labels found"}</h2>
+      ${S.found.length ? `<p class="muted">Uncheck any label that belongs to a neighbouring tank.</p><div class="found">${rows}</div>`
+        : `<p class="muted">Move a little closer so the labels fill more of the picture, hold steady, and avoid glare on the glass.</p>`}
+      ${addable ? `<button class="btn primary" id="addFound">Add ${addable === 1 ? "this fish" : "checked fish"}</button>` : ""}
+      <button class="btn ghost" id="scanAgain">Scan again</button>
+      ${S.found.length ? `<button class="btn ghost" id="dropFound">Skip this tank</button>` : ""}
+    </div>`;
+  }
+  const confirmHtml = S.confirm === "finish"
+    ? `<div class="confirm"><p><b>Replace the ${cat.title} in-stock list with these ${S.items.length} item${S.items.length === 1 ? "" : "s"}?</b> Anything not scanned in this count is treated as sold out.</p>
+       <div class="row"><button class="btn orange" id="finishYes">Yes, finish</button><button class="btn ghost" id="confirmNo">Not yet</button></div></div>`
+    : S.confirm === "cancel"
+    ? `<div class="confirm"><p><b>Cancel this count?</b> The ${S.items.length} scanned item${S.items.length === 1 ? "" : "s"} are discarded and the ${cat.title} in-stock list stays as it was.</p>
+       <div class="row"><button class="btn danger" id="cancelYes">Yes, cancel</button><button class="btn ghost" id="confirmNo">No</button></div></div>` : "";
+  app.innerHTML = `${msgHtml()}
+    <div class="card">
+      <div class="cat"><h2>${cat.title} count</h2><button class="link" id="back">All categories</button></div>
+      <p><span class="big" id="n">${S.items.length}</span> <span class="muted">scanned so far</span></p>
+      <p class="muted">At each tank, frame all of its labels (up to 4) in one picture.</p>
+      ${S.found ? "" : `<button class="btn primary" id="scan">${S.busy ? `<span class="spin"></span>Reading labels…` : "Scan tank"}</button>`}
+    </div>
+    ${foundHtml}
+    ${S.items.length ? `<div class="card"><h2 style="font-size:18px">Counted</h2><ul class="items">${
+      S.items.slice().reverse().map(i => `<li><span>${esc(i.name)}</span><button data-rm="${esc(i.url)}" aria-label="Remove ${esc(i.name)}">Remove</button></li>`).join("")
+    }</ul></div>` : ""}
+    <button class="link" id="cancelCount" style="margin-top:6px">Cancel this count</button>
+    ${confirmHtml}`;
+  S.msg = null;
+  bar(S.confirm ? "" : `<button class="btn orange" id="finish" ${S.items.length && !S.busy ? "" : "disabled"}>Finish count</button>`);
+  if ($("scan")) $("scan").onclick = () => { if (!S.busy) { $("photo").value = ""; $("photo").click(); } };
+  if ($("scanAgain")) $("scanAgain").onclick = () => { S.found = null; $("photo").value = ""; $("photo").click(); render(); };
+  if ($("dropFound")) $("dropFound").onclick = () => { S.found = null; render(); };
+  $("back").onclick = () => { S.count = null; S.cats = null; S.found = null; S.confirm = null; render(); };
+  $("cancelCount").onclick = () => { S.confirm = "cancel"; render(); window.scrollTo(0, document.body.scrollHeight); };
+  if ($("finish")) $("finish").onclick = () => { S.confirm = "finish"; render(); window.scrollTo(0, document.body.scrollHeight); };
+  if ($("confirmNo")) $("confirmNo").onclick = () => { S.confirm = null; render(); };
+  if ($("addFound")) $("addFound").onclick = addFound;
+  if ($("finishYes")) $("finishYes").onclick = e => endCount("stockFinish", e.target);
+  if ($("cancelYes")) $("cancelYes").onclick = e => endCount("stockCancel", e.target);
+  app.querySelectorAll("[data-rm]").forEach(b => b.onclick = async () => {
+    b.disabled = true; b.textContent = "…";
+    try { const j = await api("stockRemove", {count:S.count, url:b.dataset.rm}); if (j.ok) S.items = j.items; else S.msg = {err:true, text:j.error}; }
+    catch(e){ if (e.message === "expired") return; S.msg = {err:true, text:"Couldn't reach CB's. Try again."}; }
+    render();
+  });
+}
+
+$("photo").onchange = async () => {
+  const f = $("photo").files && $("photo").files[0];
+  if (!f || !S.count) return;
+  S.busy = true; S.found = null; render();
+  try {
+    const texts = await readLabels(f);
+    S.found = texts.map(t => ({text:t, g:guideOf(t)}));
+  } catch(e) {
+    S.msg = {err:true, text:"Couldn't read that picture. Try again."};
+  }
+  S.busy = false; render();
+};
+
+async function addFound(){
+  const urls = [...app.querySelectorAll("[data-f]:checked")].map(x => S.found[+x.dataset.f].g.url);
+  if (!urls.length) { S.found = null; return render(); }
+  const b = $("addFound"); b.disabled = true; b.innerHTML = `<span class="spin"></span>Adding`;
+  try {
+    const j = await api("stockAdd", {count:S.count, urls});
+    if (!j.ok) { S.msg = {err:true, text:j.error}; if (/finished or cancelled/.test(j.error)) { S.count = null; S.cats = null; } }
+    else { S.items = j.items; S.msg = {text: j.added ? `Added ${j.added}. Next tank.` : "Those were already counted."}; }
+    S.found = null;
+  } catch(e){ if (e.message === "expired") return; S.msg = {err:true, text:"Couldn't reach CB's. Your picture's labels weren't saved; tap Scan tank again."}; S.found = null; }
+  render();
+}
+
+async function endCount(action, btn){
+  btn.disabled = true; btn.innerHTML = `<span class="spin"></span>Saving`;
+  try {
+    const j = await api(action, {count:S.count});
+    if (!j.ok) { S.msg = {err:true, text:j.error}; S.confirm = null; return render(); }
+    const title = CATS[S.category].title;
+    S = {cats:j.cats, count:null, items:[], found:null, confirm:null,
+         msg:{text: action === "stockFinish" ? `${title} count saved: ${j.finished} in stock.` : `${title} count cancelled. Nothing was changed.`}};
+    render();
+  } catch(e){ if (e.message === "expired") return; S.msg = {err:true, text:"Couldn't reach CB's. Try again."}; S.confirm = null; render(); }
+}
+
+$("signout").onclick = () => { store.set(""); S = {cats:null, count:null, items:[], found:null}; render(); };
+render();
+</script>
+</body>
+</html>
